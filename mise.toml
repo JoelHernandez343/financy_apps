@@ -30,7 +30,7 @@ run = [
 ]
 
 [tasks.test]
-description = "Run all unit tests, e.g. mise run test apps/balance or mise run test -t parseAmount"
+description = "Run all unit tests, e.g. mise run test -- apps/balance or mise run test -- -t parseAmount"
 run = "bun test"
 
 [tasks."test:watch"]
@@ -40,7 +40,7 @@ run = "bun test --watch"
 # --- Apps ---------------------------------------------------------------------
 
 [tasks.balance]
-description = "Credit card debt calculator, e.g. mise run balance -c 1 -a 25000"
+description = "Credit card debt calculator, e.g. mise run balance -- -c 1 -a 25000"
 run = "bun apps/balance/calc_card_left.ts"
 
 [tasks."payment-formulas"]

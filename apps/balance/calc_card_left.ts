@@ -18,7 +18,7 @@ const options = {
 function showHelp(): void {
   console.log(`
 Credit Card Utility CLI
-Usage: mise run balance [options]
+Usage: mise run balance -- [options]
 
 Runs in interactive mode when --available is missing (or with -i).
 The interactive form opens with the values of the last run; any flag passed

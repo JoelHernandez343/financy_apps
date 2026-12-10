@@ -41,8 +41,9 @@ data/<name>/         example inputs (*.example.*), the only versioned data
 Everything runs through mise tasks (`mise tasks` lists them); there are no `package.json` scripts. The runtime is Bun 1.4, pinned in `mise.toml`. There is no build step (`noEmit`; Bun runs `.ts`/`.tsx` directly). No lint, and `typescript` isn't installed, so there's no typecheck task either.
 
 - Once: `mise run setup` (installs dependencies and creates each missing `$FINANCY_DATA_DIR/<app>/<file>` from `data/<app>/<file>.example.*`)
-- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test apps/balance/lib.test.ts`, `mise run test -t "parseAmount"`
-- Apps: `mise run balance [flags]`, `mise run payment-formulas`
+- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test -- apps/balance/lib.test.ts`, `mise run test -- -t "parseAmount"`
+- Apps: `mise run balance -- [flags]`, `mise run payment-formulas`
+- Always put a task's own arguments after `--`: without it mise answers `-h/--help` itself (anywhere in the arguments) instead of passing it on.
 
 To add an app: create `apps/<name>/`, put example inputs in `data/<name>/*.example.*`, read paths with `dataDir("<name>")`/`outputDir("<name>")` from `lib/paths.ts`, and add a `<name>` task (plus `<name>:…` subtasks if needed) to `mise.toml`.
 
@@ -61,7 +62,7 @@ Only `data/**/*.example.*` is versioned. The untracked `mise.local.toml` points 
 
 ### balance (`apps/balance/`)
 
-Works out credit card debt from a card's limit and the "available" amount shown in the bank app. The terminal UI uses Ink (React). Run it with `mise run balance [flags]`.
+Works out credit card debt from a card's limit and the "available" amount shown in the bank app. The terminal UI uses Ink (React). Run it with `mise run balance -- [flags]`.
 
 - `calc_card_left.ts`: entry point. Parses flags with `node:util` `parseArgs`. It runs in **interactive mode** when `--available` is missing or `-i` is passed. Otherwise it prints a static summary. Both paths save the inputs to the session file.
 - `lib.ts`: pure logic and file I/O. Includes `calculate` (current period debt = limit − available − last − pending; total = current + pending), `parseAmount` (accepts `$`, thousands commas and `+`/`-` expressions, tolerates a trailing operator, returns `NaN` when invalid, and takes an `emptyValue` for optional fields), `findCard` (exact id or substring of the name), and loading/saving cards and the session. File paths are default parameters so tests can pass temp-dir paths.
