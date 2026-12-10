@@ -3,6 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Code Style & Rules
+
 - **Commit messages are a single line**: an imperative English subject, no body, no trailers.
 - Code and comments in English.
 - Prefer simple, readable code over clever or overly dense expressions: favor clear names,
@@ -52,10 +53,10 @@ To add an app: create `apps/<name>/`, put example inputs in `data/<name>/*.examp
 
 `lib/paths.ts` resolves two env vars set in `mise.toml` (loaded by `mise activate`, `mise exec`, and `mise run`) from the repo root, with the same defaults when unset, and gives each app its own subfolder:
 
-| Variable | Default | Holds |
-|---|---|---|
-| `FINANCY_DATA_DIR` | `data/` | user inputs, e.g. `balance/cards.json` |
-| `FINANCY_OUTPUT_DIR` | `out/` | generated files and local state, e.g. `balance/.state/last-session.json` |
+| Variable             | Default | Holds                                                                    |
+| -------------------- | ------- | ------------------------------------------------------------------------ |
+| `FINANCY_DATA_DIR`   | `data/` | user inputs, e.g. `balance/cards.json`                                   |
+| `FINANCY_OUTPUT_DIR` | `out/`  | generated files and local state, e.g. `balance/.state/last-session.json` |
 
 Only `data/**/*.example.*` is versioned. The untracked `mise.local.toml` points both variables at `.work/data` and `.work/out` (`.work/` is ignored globally) for the real data.
 

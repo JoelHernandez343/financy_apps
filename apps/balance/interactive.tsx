@@ -45,8 +45,7 @@ const EMPTY_VALUE: Record<AmountField, number | undefined> = {
 const LABEL_WIDTH = 11;
 const COLUMN_WIDTH = 18;
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+const formatDate = (iso: string) => new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
 
 function SummaryColumn({ label, last = false, children }: { label: string; last?: boolean; children: ReactNode }) {
   return (
@@ -67,7 +66,17 @@ function SummaryColumn({ label, last = false, children }: { label: string; last?
   );
 }
 
-function SummaryTable({ title, limit, total, current }: { title: string; limit: number; total: number; current: number }) {
+function SummaryTable({
+  title,
+  limit,
+  total,
+  current,
+}: {
+  title: string;
+  limit: number;
+  total: number;
+  current: number;
+}) {
   const currentColor = !Number.isFinite(current) ? "gray" : current > 0 ? "yellow" : "green";
 
   return (
@@ -318,7 +327,11 @@ export function App({ cards, initial }: { cards: Card[]; initial: InitialValues 
             {id === "card" ? (
               <CardSelect options={cardOptions} index={cardIndex} focused={focused(id)} />
             ) : (
-              <AmountInput field={id} raw={values[id]} cursor={focused(id) ? caretPos(values[id], cursor) : undefined} />
+              <AmountInput
+                field={id}
+                raw={values[id]}
+                cursor={focused(id) ? caretPos(values[id], cursor) : undefined}
+              />
             )}
           </FieldRow>
         ))}

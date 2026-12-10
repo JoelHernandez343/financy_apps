@@ -2,7 +2,17 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { calculate, findCard, formatMoney, isExpression, loadCards, loadSession, parseAmount, saveSession, type Card } from "./lib.ts";
+import {
+  calculate,
+  findCard,
+  formatMoney,
+  isExpression,
+  loadCards,
+  loadSession,
+  parseAmount,
+  saveSession,
+  type Card,
+} from "./lib.ts";
 
 describe("parseAmount", () => {
   it("parses plain numbers and decimals", () => {

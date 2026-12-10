@@ -11,14 +11,14 @@ mise run setup   # once: tools, dependencies, git hooks, and your data files fro
 mise tasks       # list every task
 ```
 
-| Task | What it does |
-| --- | --- |
-| `mise run setup` | Install tools and dependencies, enable the git hooks (`check` runs before every push), and create any missing data file from `data/**/*.example.*` |
-| `mise run check` | Type check, then unit tests. Runs before every push |
-| `mise run typecheck` | Type check only (`bun check`) |
-| `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode |
-| `mise run balance` | [Credit card debt calculator](#balance) |
-| `mise run payment-formulas` | Print the spreadsheet formulas for the credit payment sheet |
+| Task                           | What it does                                                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise run setup`               | Install tools and dependencies, enable the git hooks (`check` runs before every push), and create any missing data file from `data/**/*.example.*` |
+| `mise run check`               | Type check, then unit tests. Runs before every push                                                                                                |
+| `mise run typecheck`           | Type check only (`bun check`)                                                                                                                      |
+| `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode                                                                                                     |
+| `mise run balance`             | [Credit card debt calculator](#balance)                                                                                                            |
+| `mise run payment-formulas`    | Print the spreadsheet formulas for the credit payment sheet                                                                                        |
 
 Pass a task's own arguments after `--`, for example `mise run balance -- --help` or `mise run test -- -t parseAmount`.
 
@@ -57,10 +57,10 @@ FINANCY_DATA_DIR = "{{config_root}}/.work/data"
 FINANCY_OUTPUT_DIR = "{{config_root}}/.work/out"
 ```
 
-| Variable | Default | Holds |
-| --- | --- | --- |
-| `FINANCY_DATA_DIR` | `data/` | Inputs, e.g. `balance/cards.json` |
-| `FINANCY_OUTPUT_DIR` | `out/` | Outputs and local state, e.g. `balance/.state/last-session.json` |
+| Variable             | Default | Holds                                                            |
+| -------------------- | ------- | ---------------------------------------------------------------- |
+| `FINANCY_DATA_DIR`   | `data/` | Inputs, e.g. `balance/cards.json`                                |
+| `FINANCY_OUTPUT_DIR` | `out/`  | Outputs and local state, e.g. `balance/.state/last-session.json` |
 
 ## Adding an app
 

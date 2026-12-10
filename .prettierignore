@@ -1,0 +1,4 @@
+# Personal data and generated files (also ignored by git)
+.work/
+out/
+bun.lock

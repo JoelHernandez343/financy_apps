@@ -227,6 +227,8 @@ describe("non-interactive report", () => {
   it("includes the Limit row only for a manual limit", () => {
     const values = { available: "4000", last: "", pending: "" };
     expect(row(report({ title: "x", limit: 10000, values }), "Limit")).toBe("");
-    expect(row(report({ title: "x", limit: 10000, values: { ...values, limit: "10000" } }), "Limit")).toMatch(/\$10,000\.00/);
+    expect(row(report({ title: "x", limit: 10000, values: { ...values, limit: "10000" } }), "Limit")).toMatch(
+      /\$10,000\.00/,
+    );
   });
 });
