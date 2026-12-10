@@ -1,0 +1,72 @@
+# Financy Tools
+
+Small personal finance apps: tools, analyses, and repeatable scenarios. Each one lives in [`apps/`](apps/) and runs as a [mise](https://mise.jdx.dev) task on Bun + TypeScript. Amounts are in MXN.
+
+## Getting started
+
+Requirements: [mise](https://mise.jdx.dev). It installs the pinned Bun version.
+
+```sh
+mise run setup   # once: dependencies and your data files, created from the examples
+mise tasks       # list every task
+```
+
+| Task | What it does |
+| --- | --- |
+| `mise run setup` | Install dependencies and create any missing data file from `data/**/*.example.*` |
+| `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode |
+| `mise run balance` | [Credit card debt calculator](#balance) |
+| `mise run payment-formulas` | Print the spreadsheet formulas for the credit payment sheet |
+
+Pass a task's own arguments after `--`, for example `mise run balance -- --help` or `mise run test -- -t parseAmount`.
+
+## Apps
+
+### Balance
+
+Works out how much you owe on a credit card from its limit and the "available" amount shown in your bank app, minus the last period's debt and pending installments.
+
+![The balance calculator in interactive mode](docs/images/balance.png)
+
+```sh
+mise run balance                          # interactive form, prefilled with your last run
+mise run balance -- -s                    # list your cards
+mise run balance -- -c gold -a 25000      # one-shot summary for a card
+mise run balance -- -l 30000 -a "26,500" -d "1200+30"
+```
+
+Amounts accept `$`, thousands separators, and sums or subtractions (`1200+350-100`). Run `mise run balance -- --help` for every flag.
+
+Your cards live in `cards.json` (see [`data/balance/cards.example.json`](data/balance/cards.example.json)):
+
+```json
+[{ "id": 0, "name": "acme basic", "limit": 15000, "openingDate": "2024-01-15" }]
+```
+
+## Your data
+
+Personal data never enters the repository. Each app reads its inputs from `data/<app>/` and writes its outputs and local state to `out/<app>/`. Both folders are ignored by git, except the `*.example.*` files.
+
+To keep your data somewhere else, point the variables at another folder in `mise.local.toml` (ignored by git):
+
+```toml
+[env]
+FINANCY_DATA_DIR = "{{config_root}}/.work/data"
+FINANCY_OUTPUT_DIR = "{{config_root}}/.work/out"
+```
+
+| Variable | Default | Holds |
+| --- | --- | --- |
+| `FINANCY_DATA_DIR` | `data/` | Inputs, e.g. `balance/cards.json` |
+| `FINANCY_OUTPUT_DIR` | `out/` | Outputs and local state, e.g. `balance/.state/last-session.json` |
+
+## Adding an app
+
+1. Create `apps/<name>/`.
+2. Put example inputs in `data/<name>/*.example.*`.
+3. Read paths with `dataDir("<name>")` and `outputDir("<name>")` from [`lib/paths.ts`](lib/paths.ts).
+4. Add a `<name>` task to `mise.toml`.
+
+## License
+
+[MIT](LICENSE)
