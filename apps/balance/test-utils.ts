@@ -1,4 +1,4 @@
-import { EventEmitter } from "node:events";
+import { Readable, Writable } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import type { ReactElement } from "react";
 import { render } from "ink";
@@ -8,39 +8,43 @@ import { render } from "ink";
  * unlike it, exposes `waitUntilExit()` so tests can check what the app returns.
  */
 
-class FakeStdout extends EventEmitter {
+/** Collects what Ink writes; a real Writable, so Ink accepts it without a type assertion. */
+class FakeStdout extends Writable {
   columns = 100;
   rows = 30;
   isTTY = true;
   lastFrame = "";
-  write = (frame: string, callback?: () => void) => {
+
+  override _write(chunk: Buffer, _encoding: BufferEncoding, callback: (error?: Error | null) => void) {
+    const frame = chunk.toString();
     // Ignore writes with no visible text (on exit Ink writes a newline and terminal control codes)
     if (stripVTControlCharacters(frame).trim() !== "") this.lastFrame = frame;
-    // Ink waits for this callback (an empty "barrier" write) before resolving waitUntilExit()
-    callback?.();
-    return true;
-  };
+    // Ink waits for the write callback (an empty "barrier" write) before resolving waitUntilExit()
+    callback();
+  }
 }
 
-class FakeStdin extends EventEmitter {
+/** Feeds keys to Ink; a real Readable, plus the TTY bits Ink checks for raw mode. */
+class FakeStdin extends Readable {
   isTTY = true;
-  private chunk: string | null = null;
+
+  override _read() {} // data only arrives through write()
+
   write(data: string) {
-    this.chunk = data;
-    this.emit("readable");
-    this.emit("data", data);
+    this.push(data);
   }
-  read() {
-    const c = this.chunk;
-    this.chunk = null;
-    return c;
+
+  setRawMode() {
+    return this;
   }
-  setEncoding() {}
-  setRawMode() {}
-  resume() {}
-  pause() {}
-  ref() {}
-  unref() {}
+
+  ref() {
+    return this;
+  }
+
+  unref() {
+    return this;
+  }
 }
 
 export const KEYS = {
@@ -67,11 +71,8 @@ export function renderApp(tree: ReactElement) {
   const stdout = new FakeStdout();
   const stdin = new FakeStdin();
   const instance = render(tree, {
-    // TODO: isolate in a documented helper; the fakes implement only what Ink uses of each stream.
-    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
-    stdout: stdout as unknown as NodeJS.WriteStream,
-    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
-    stdin: stdin as unknown as NodeJS.ReadStream,
+    stdout,
+    stdin,
     debug: true, // write every frame, no throttling
     exitOnCtrlC: false,
     patchConsole: false,
