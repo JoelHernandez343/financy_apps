@@ -40,8 +40,8 @@ data/<name>/         example inputs (*.example.*), the only versioned data
 
 Everything runs through mise tasks (`mise tasks` lists them); there are no `package.json` scripts. The runtime is Bun 1.4, pinned in `mise.toml`. There is no build step (`noEmit`; Bun runs `.ts`/`.tsx` directly). No lint, and `typescript` isn't installed, so there's no typecheck task either.
 
-- Once: `mise run setup` (installs dependencies and creates each missing `$FINANCY_DATA_DIR/<app>/<file>` from `data/<app>/<file>.example.*`)
-- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test -- apps/balance/lib.test.ts`, `mise run test -- -t "parseAmount"`
+- Once: `mise run setup` (installs tools and dependencies, enables the git hooks in `.githooks/` with `core.hooksPath`, and creates each missing `$FINANCY_DATA_DIR/<app>/<file>` from `data/<app>/<file>.example.*`)
+- Tests: `mise run test` · watch: `mise run test:watch`. The pre-push hook runs `mise run test` (skip once with `git push --no-verify`). Extra arguments go to `bun test`: `mise run test -- apps/balance/lib.test.ts`, `mise run test -- -t "parseAmount"`
 - Apps: `mise run balance -- [flags]`, `mise run payment-formulas`
 - Always put a task's own arguments after `--`: without it mise answers `-h/--help` itself (anywhere in the arguments) instead of passing it on.
 

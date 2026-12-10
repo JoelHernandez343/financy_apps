@@ -14,9 +14,12 @@ FINANCY_OUTPUT_DIR = "out"
 # --- Setup and checks ---------------------------------------------------------
 
 [tasks.setup]
-description = "Install dependencies and create missing data files from data/**/*.example.*"
+description = "One-time setup: tools, dependencies, git hooks, and missing data files from data/**/*.example.*"
 run = [
+  "mise install",
   "bun install",
+  # Use the versioned hooks in .githooks/ (pre-push runs `mise run test`).
+  "git config core.hooksPath .githooks",
   '''
   find data -name '*.example.*' | while read -r example; do
     relative="$(echo "${example#data/}" | sed 's/\.example\././')"

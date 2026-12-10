@@ -7,13 +7,13 @@ Small personal finance apps: tools, analyses, and repeatable scenarios. Each one
 Requirements: [mise](https://mise.jdx.dev). It installs the pinned Bun version.
 
 ```sh
-mise run setup   # once: dependencies and your data files, created from the examples
+mise run setup   # once: tools, dependencies, git hooks, and your data files from the examples
 mise tasks       # list every task
 ```
 
 | Task | What it does |
 | --- | --- |
-| `mise run setup` | Install dependencies and create any missing data file from `data/**/*.example.*` |
+| `mise run setup` | Install tools and dependencies, enable the git hooks (tests run before every push), and create any missing data file from `data/**/*.example.*` |
 | `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode |
 | `mise run balance` | [Credit card debt calculator](#balance) |
 | `mise run payment-formulas` | Print the spreadsheet formulas for the credit payment sheet |
