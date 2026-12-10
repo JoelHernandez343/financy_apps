@@ -40,6 +40,14 @@ run = "bun test"
 description = "Run the unit tests in watch mode"
 run = "bun test --watch"
 
+[tasks.typecheck]
+description = "Type-check every app and lib/ with bun check (tsconfig.json)"
+run = "bun check"
+
+[tasks.check]
+description = "Type-check, then run the unit tests (pre-push hook)"
+run = ["bun check", "bun test"]
+
 # --- Apps ---------------------------------------------------------------------
 
 [tasks.balance]
