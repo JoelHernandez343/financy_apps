@@ -4,6 +4,7 @@ import { calculate, formatMoney, isExpression, parseAmount, type Card, type Sess
 
 type FieldId = "card" | "limit" | "available" | "last" | "pending";
 type AmountField = Exclude<FieldId, "card">;
+const AMOUNT_FIELDS: AmountField[] = ["limit", "available", "last", "pending"];
 
 export interface InitialValues {
   cardIndex?: number;
@@ -193,8 +194,9 @@ export function SummaryReport({ title, limit, values }: ReportProps) {
     pending: parseAmount(values.pending, 0),
   };
   const summary = calculate(limit, amounts.available, amounts.last, amounts.pending);
+  const limitRows: [AmountField, string, number][] = values.limit !== undefined ? [["limit", values.limit, limit]] : [];
   const rows: [AmountField, string, number][] = [
-    ...(values.limit !== undefined ? [["limit", values.limit, limit] as [AmountField, string, number]] : []),
+    ...limitRows,
     ["available", values.available, amounts.available],
     ["last", values.last, amounts.last],
     ["pending", values.pending, amounts.pending],
@@ -262,8 +264,7 @@ export function App({ cards, initial }: { cards: Card[]; initial: InitialValues 
   // Nothing changed → `undefined`, so opening and quitting doesn't overwrite the last run.
   const quit = async () => {
     const changed =
-      cardIndex !== (initial.cardIndex ?? 0) ||
-      (Object.keys(values) as AmountField[]).some((f) => values[f] !== (initial[f] ?? ""));
+      cardIndex !== (initial.cardIndex ?? 0) || AMOUNT_FIELDS.some((f) => values[f] !== (initial[f] ?? ""));
     const form: FormState = { cardId: isManual ? null : cards[cardIndex].id, ...values };
     setDone(true);
     await waitUntilRenderFlush();
@@ -355,5 +356,11 @@ export async function runInteractive(cards: Card[], initial: InitialValues = {})
   }
   // Ctrl+C is handled by the form so it also returns the values
   const { waitUntilExit } = render(<App cards={cards} initial={initial} />, { exitOnCtrlC: false });
-  return (await waitUntilExit()) as FormState | undefined;
+  const result = await waitUntilExit();
+  return isFormState(result) ? result : undefined;
+}
+
+/** `waitUntilExit()` resolves with whatever `exit()` was given: the form, or `undefined` when nothing changed. */
+function isFormState(value: unknown): value is FormState {
+  return typeof value === "object" && value !== null && "cardId" in value && "available" in value;
 }

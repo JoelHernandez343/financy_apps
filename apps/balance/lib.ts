@@ -28,6 +28,8 @@ export function loadCards(file = cardsPath()): Card[] {
   if (!fs.existsSync(file)) return [];
 
   try {
+    // TODO: validate with Zod instead of trusting the file's shape.
+    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
     return JSON.parse(fs.readFileSync(file, "utf8")) as Card[];
   } catch {
     console.error("Error: cards.json is not a valid JSON file.");
@@ -47,6 +49,8 @@ export interface Session {
 
 export function loadSession(file = sessionPath()): Session | undefined {
   try {
+    // TODO: validate with Zod instead of trusting the file's shape.
+    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
     return JSON.parse(fs.readFileSync(file, "utf8")) as Session;
   } catch {
     return undefined; // missing or corrupted: just start empty

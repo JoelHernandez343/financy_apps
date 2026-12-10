@@ -67,7 +67,10 @@ export function renderApp(tree: ReactElement) {
   const stdout = new FakeStdout();
   const stdin = new FakeStdin();
   const instance = render(tree, {
+    // TODO: isolate in a documented helper; the fakes implement only what Ink uses of each stream.
+    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
     stdout: stdout as unknown as NodeJS.WriteStream,
+    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
     stdin: stdin as unknown as NodeJS.ReadStream,
     debug: true, // write every frame, no throttling
     exitOnCtrlC: false,
@@ -78,14 +81,14 @@ export function renderApp(tree: ReactElement) {
     /** Last rendered frame, without colors. */
     frame: () => stripVTControlCharacters(stdout.lastFrame),
     /** Sends each key/text separately, like a person typing. */
-    async press(...keys: string[]) {
+    press: async (...keys: string[]) => {
       for (const k of keys) {
         stdin.write(k);
         // A lone ESC is ambiguous (could start a sequence); Ink waits a bit before treating it as Escape
         await settle(k === KEYS.escape ? 100 : 0);
       }
     },
-    waitUntilExit: instance.waitUntilExit,
-    unmount: instance.unmount,
+    waitUntilExit: () => instance.waitUntilExit(),
+    unmount: () => instance.unmount(),
   };
 }

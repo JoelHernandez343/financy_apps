@@ -52,9 +52,13 @@ run = "bun fmt"
 description = "Fail if a file needs formatting, without writing"
 run = "bun fmt --check"
 
+[tasks.lint]
+description = "Lint with oxlint (rules in .oxlintrc.json, type-aware)"
+run = "bunx oxlint"
+
 [tasks.check]
-description = "Formatting, types, then unit tests (pre-push hook)"
-run = ["bun fmt --check", "bun check", "bun test"]
+description = "Formatting, types, lint, then unit tests (pre-push hook)"
+run = ["bun fmt --check", "bun check", "bunx oxlint", "bun test"]
 
 # --- Apps ---------------------------------------------------------------------
 
