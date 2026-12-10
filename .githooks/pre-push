@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Type-checks and runs the tests before a push. Skip once with: git push --no-verify
+# Checks formatting and types and runs the tests before a push. Skip once with: git push --no-verify
 # Enabled by `mise run setup` (git config core.hooksPath .githooks).
 
 if ! command -v mise >/dev/null 2>&1; then

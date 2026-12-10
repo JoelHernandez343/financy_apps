@@ -44,9 +44,17 @@ run = "bun test --watch"
 description = "Type-check every app and lib/ with bun check (tsconfig.json)"
 run = "bun check"
 
+[tasks.fmt]
+description = "Format every file with bun fmt (Prettier rules from .prettierrc.json)"
+run = "bun fmt"
+
+[tasks."fmt:check"]
+description = "Fail if a file needs formatting, without writing"
+run = "bun fmt --check"
+
 [tasks.check]
-description = "Type-check, then run the unit tests (pre-push hook)"
-run = ["bun check", "bun test"]
+description = "Formatting, types, then unit tests (pre-push hook)"
+run = ["bun fmt --check", "bun check", "bun test"]
 
 # --- Apps ---------------------------------------------------------------------
 
