@@ -1,12 +1,14 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { z } from "zod";
 import { dataDir, outputDir } from "../../lib/paths.ts";
 
-export interface Card {
-  id: number | string;
-  name: string;
-  limit: number;
-}
+const CardSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  name: z.string(),
+  limit: z.number(),
+});
+export type Card = z.infer<typeof CardSchema>;
 
 export interface Summary {
   limit: number;
@@ -28,32 +30,32 @@ export function loadCards(file = cardsPath()): Card[] {
   if (!fs.existsSync(file)) return [];
 
   try {
-    // TODO: validate with Zod instead of trusting the file's shape.
-    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
-    return JSON.parse(fs.readFileSync(file, "utf8")) as Card[];
+    const result = z.array(CardSchema).safeParse(JSON.parse(fs.readFileSync(file, "utf8")));
+    if (result.success) return result.data;
+    console.error(`Error: cards.json has an unexpected shape.\n${z.prettifyError(result.error)}`);
+    return [];
   } catch {
     console.error("Error: cards.json is not a valid JSON file.");
     return [];
   }
 }
 
-export interface Session {
+const SessionSchema = z.object({
   /** null means "Manual limit". */
-  cardId: Card["id"] | null;
-  limit: string;
-  available: string;
-  last: string;
-  pending: string;
-  savedAt: string;
-}
+  cardId: CardSchema.shape.id.nullable(),
+  limit: z.string(),
+  available: z.string(),
+  last: z.string(),
+  pending: z.string(),
+  savedAt: z.string(),
+});
+export type Session = z.infer<typeof SessionSchema>;
 
 export function loadSession(file = sessionPath()): Session | undefined {
   try {
-    // TODO: validate with Zod instead of trusting the file's shape.
-    // oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
-    return JSON.parse(fs.readFileSync(file, "utf8")) as Session;
+    return SessionSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8"))).data;
   } catch {
-    return undefined; // missing or corrupted: just start empty
+    return undefined; // missing or corrupted (or a different shape): just start empty
   }
 }
 

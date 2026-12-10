@@ -129,6 +129,8 @@ describe("cards & session files", () => {
     console.error = () => {}; // silence the expected warning
     try {
       expect(loadCards(bad)).toEqual([]);
+      fs.writeFileSync(bad, JSON.stringify([{ id: 0, name: "acme basic", limit: "15000" }])); // limit as text
+      expect(loadCards(bad)).toEqual([]);
     } finally {
       console.error = originalError;
     }
@@ -151,6 +153,8 @@ describe("cards & session files", () => {
 
     const bad = path.join(dir, "last-session.json");
     fs.writeFileSync(bad, "garbage");
+    expect(loadSession(bad)).toBeUndefined();
+    fs.writeFileSync(bad, JSON.stringify({ cardId: 1 })); // valid JSON, wrong shape
     expect(loadSession(bad)).toBeUndefined();
   });
 });
