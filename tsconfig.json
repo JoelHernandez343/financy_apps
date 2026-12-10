@@ -13,6 +13,6 @@
         "forceConsistentCasingInFileNames": true,
         "types": ["node"]
     },
-    "include": ["src/**/*.ts", "src/**/*.tsx"],
+    "include": ["lib/**/*.ts", "apps/**/*.ts", "apps/**/*.tsx"],
     "exclude": ["node_modules"]
 }

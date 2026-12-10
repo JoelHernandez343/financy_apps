@@ -1,23 +1,13 @@
 {
-  "name": "balance_utils",
+  "name": "financy_tools",
   "version": "1.0.0",
-  "description": "",
-  "main": "src/calc_card_left.ts",
-  "keywords": [],
+  "description": "Personal finance analysis tools and repeatable scenarios",
   "author": "joelhernandez",
   "license": "MIT",
   "type": "module",
-  "scripts": {
-    "start": "./bin/calc-debt",
-    "test": "bun test",
-    "test:watch": "bun test --watch"
-  },
   "devDependencies": {
     "@types/node": "^26.1.1",
     "@types/react": "^19.3.0"
-  },
-  "bin": {
-    "calc-debt": "./bin/calc-debt"
   },
   "devEngines": {
     "runtime": {

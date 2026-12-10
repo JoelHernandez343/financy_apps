@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { dataDir, outputDir } from "../../lib/paths.ts";
 
 export interface Card {
   id: number | string;
@@ -16,18 +17,10 @@ export interface Summary {
   totalLiability: number;
 }
 
-const ROOT = path.join(import.meta.dirname, "..");
-
-/** User inputs such as cards.json: FINANCY_DATA_DIR, default data/ (relative to the repo root). */
-export const dataDir = () => path.resolve(ROOT, process.env.FINANCY_DATA_DIR || "data");
-
-/** Generated files: FINANCY_OUTPUT_DIR, default out/ (relative to the repo root). */
-export const outputDir = () => path.resolve(ROOT, process.env.FINANCY_OUTPUT_DIR || "out");
-
-export const cardsPath = () => path.join(dataDir(), "cards.json");
+export const cardsPath = () => path.join(dataDir("balance"), "cards.json");
 
 /** Last values used, restored when the interactive mode opens. Local state, not an input. */
-const sessionPath = () => path.join(outputDir(), ".state", "last-session.json");
+const sessionPath = () => path.join(outputDir("balance"), ".state", "last-session.json");
 
 // File paths are parameters (with the real location as default) so tests can use a temp dir.
 

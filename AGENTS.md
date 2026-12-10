@@ -22,43 +22,58 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   `some`, `every`, `at`, `toSorted`, `toReversed`, `Object.groupBy`, `Map.groupBy`, …)
   over manual loops and index bookkeeping.
 - **Personal data never enters the repository.** Real card names, limits, dates, and amounts
-  live only in the data/output dirs (ignored by git except `data/*.example.*`; relocated to
+  live only in the data/output dirs (ignored by git except `data/**/*.example.*`; relocated to
   `.work/` via an untracked `mise.local.toml`). Tests, fixtures, and examples use fictional
   values only.
 
 ## What this is
 
-`calc-debt`: a small Bun + TypeScript CLI that works out credit card debt from a card's limit and the "available" amount shown in the bank app. Amounts are MXN (formatted with `es-MX`). The terminal UI uses Ink (React).
+`financy_tools`: a monorepo of small personal finance apps: tools, analyses, and repeatable scenarios, all on Bun + TypeScript. Amounts are MXN (formatted with `es-MX`). There are no workspaces: one `package.json`, one `mise.toml`, one test run.
+
+```
+apps/<name>/         one folder per app; its tasks in mise.toml are named after it
+lib/                 code shared by several apps (only once it is really repeated)
+data/<name>/         example inputs (*.example.*), the only versioned data
+```
 
 ## Commands
 
-The runtime is Bun 1.4 (pinned in `mise.toml`; run through `mise exec -- …` if `bun` isn't on PATH). There is no build step (`noEmit`; Bun runs `.ts`/`.tsx` directly). No lint script, and `typescript` isn't installed, so there's no typecheck script either.
+Everything runs through mise tasks (`mise tasks` lists them); there are no `package.json` scripts. The runtime is Bun 1.4, pinned in `mise.toml`. There is no build step (`noEmit`; Bun runs `.ts`/`.tsx` directly). No lint, and `typescript` isn't installed, so there's no typecheck task either.
 
-- Once: `mise run setup` (installs dependencies and creates `$FINANCY_DATA_DIR/cards.json` from `data/cards.example.json` if missing)
-- Run: `bun start -- [flags]` or `./bin/calc-debt [flags]` (the launcher resolves symlinks and uses the project's mise Bun version, so it can be linked into `~/.local/bin`)
-- Tests: `bun test` · watch: `bun test --watch`
-- Single file: `bun test src/lib.test.ts` · by name: `bun test -t "parseAmount"`
+- Once: `mise run setup` (installs dependencies and creates each missing `$FINANCY_DATA_DIR/<app>/<file>` from `data/<app>/<file>.example.*`)
+- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test apps/balance/lib.test.ts`, `mise run test -t "parseAmount"`
+- Apps: `mise run balance [flags]`, `mise run payment-formulas`
 
-## Architecture
-
-- `src/calc_card_left.ts`: entry point. Parses flags with `node:util` `parseArgs`. It runs in **interactive mode** when `--available` is missing or `-i` is passed. Otherwise it prints a static summary. Both paths save the inputs to the session file (see Data below).
-- `src/lib.ts`: pure logic and file I/O. Includes `calculate` (current period debt = limit − available − last − pending; total = current + pending), `parseAmount` (accepts `$`, thousands commas and `+`/`-` expressions, tolerates a trailing operator, returns `NaN` when invalid, and takes an `emptyValue` for optional fields), `findCard` (exact id or substring of the name), and loading/saving cards and the session. File paths are default parameters so tests can pass temp-dir paths.
-- `src/interactive.tsx`: the Ink `App` form plus `SummaryReport`/`renderSummary` (the same look, rendered statically with `renderToString` for non-interactive output). Field values stay **raw strings** until display, so the session file and form store what the user typed (e.g. `"1200+350"`). The card selector has one extra "Manual limit" option at index `cards.length`, which shows the `limit` field. In the session, `cardId: null` means manual. `runInteractive` resolves to the final form, or to `undefined` if nothing changed, so opening and quitting doesn't overwrite the last run.
-- Interactive prefill order: CLI flags override `last-session.json`, unless `--fresh` is passed.
-- `src/credit_payment_generator.js`: an unrelated one-off script that prints spreadsheet formulas. Nothing imports it.
+To add an app: create `apps/<name>/`, put example inputs in `data/<name>/*.example.*`, read paths with `dataDir("<name>")`/`outputDir("<name>")` from `lib/paths.ts`, and add a `<name>` task (plus `<name>:…` subtasks if needed) to `mise.toml`.
 
 ## Data
 
-Paths come from two env vars set in `mise.toml` (loaded by `mise activate`, `mise exec`, which `bin/calc-debt` uses, and `mise run`), resolved from the repo root, with the same defaults when unset:
+`lib/paths.ts` resolves two env vars set in `mise.toml` (loaded by `mise activate`, `mise exec`, and `mise run`) from the repo root, with the same defaults when unset, and gives each app its own subfolder:
 
 | Variable | Default | Holds |
 |---|---|---|
-| `FINANCY_DATA_DIR` | `data/` | `cards.json`: the card list (`id`, `name`, `limit`, `openingDate`) |
-| `FINANCY_OUTPUT_DIR` | `out/` | `.state/last-session.json`: last values used (local state) |
+| `FINANCY_DATA_DIR` | `data/` | user inputs, e.g. `balance/cards.json` |
+| `FINANCY_OUTPUT_DIR` | `out/` | generated files and local state, e.g. `balance/.state/last-session.json` |
 
-`data/cards.example.json` is the only versioned data file. The untracked `mise.local.toml` points both variables at `.work/data` and `.work/out` (`.work/` is ignored globally) for the real data.
+Only `data/**/*.example.*` is versioned. The untracked `mise.local.toml` points both variables at `.work/data` and `.work/out` (`.work/` is ignored globally) for the real data.
+
+## Apps
+
+### balance (`apps/balance/`)
+
+Works out credit card debt from a card's limit and the "available" amount shown in the bank app. The terminal UI uses Ink (React). Run it with `mise run balance [flags]`.
+
+- `calc_card_left.ts`: entry point. Parses flags with `node:util` `parseArgs`. It runs in **interactive mode** when `--available` is missing or `-i` is passed. Otherwise it prints a static summary. Both paths save the inputs to the session file.
+- `lib.ts`: pure logic and file I/O. Includes `calculate` (current period debt = limit − available − last − pending; total = current + pending), `parseAmount` (accepts `$`, thousands commas and `+`/`-` expressions, tolerates a trailing operator, returns `NaN` when invalid, and takes an `emptyValue` for optional fields), `findCard` (exact id or substring of the name), and loading/saving cards and the session. File paths are default parameters so tests can pass temp-dir paths.
+- `interactive.tsx`: the Ink `App` form plus `SummaryReport`/`renderSummary` (the same look, rendered statically with `renderToString` for non-interactive output). Field values stay **raw strings** until display, so the session file and form store what the user typed (e.g. `"1200+350"`). The card selector has one extra "Manual limit" option at index `cards.length`, which shows the `limit` field. In the session, `cardId: null` means manual. `runInteractive` resolves to the final form, or to `undefined` if nothing changed, so opening and quitting doesn't overwrite the last run.
+- Interactive prefill order: CLI flags override `last-session.json`, unless `--fresh` is passed. `--fresh` doesn't stop the run from saving a new session.
+- Data: `cards.json` (`id`, `name`, `limit`, `openingDate`) in `$FINANCY_DATA_DIR/balance/`; the session in `$FINANCY_OUTPUT_DIR/balance/.state/`.
+
+### payment-formulas (`apps/payment_formulas/`)
+
+`credit_payment_generator.js`: a one-off script that prints spreadsheet formulas for the credit payment sheet. No inputs.
 
 ## Testing
 
 - Tests use the `node:test` and `node:assert/strict` APIs, run by `bun test`, not `bun:test`.
-- UI tests render `App` through `src/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.
+- UI tests render `App` through `apps/balance/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.

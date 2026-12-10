@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "balance_utils",
+      "name": "financy_tools",
       "dependencies": {
         "ink": "^8.0.0",
         "react": "^19.3.1",

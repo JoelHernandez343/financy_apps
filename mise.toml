@@ -1,23 +1,48 @@
 # Tool versions and project tasks. Run `mise tasks` to list them.
+#
+# Each app lives in apps/<name>/ and has its tasks named after it (e.g. balance).
 
 [tools]
 bun = "1.4"
 
 [env]
-# Inputs (cards.json) and outputs (local state). Relative to the repo root; override them in
-# mise.local.toml (not in git) to keep real data elsewhere, e.g. in .work/.
+# Inputs (data/<app>/) and outputs or local state (out/<app>/). Relative to the repo root;
+# override them in mise.local.toml (not in git) to keep real data elsewhere, e.g. in .work/.
 FINANCY_DATA_DIR = "data"
 FINANCY_OUTPUT_DIR = "out"
 
+# --- Setup and checks ---------------------------------------------------------
+
 [tasks.setup]
-description = "Install dependencies and create missing data files from data/*.example.*"
+description = "Install dependencies and create missing data files from data/**/*.example.*"
 run = [
   "bun install",
   '''
-  mkdir -p "$FINANCY_DATA_DIR"
-  for example in data/*.example.*; do
-    target="$FINANCY_DATA_DIR/$(basename "$example" | sed 's/\.example\././')"
-    [ -e "$target" ] || { cp "$example" "$target"; echo "Created $target"; }
+  find data -name '*.example.*' | while read -r example; do
+    relative="$(echo "${example#data/}" | sed 's/\.example\././')"
+    target="$FINANCY_DATA_DIR/$relative"
+    [ -e "$target" ] && continue
+    mkdir -p "$(dirname "$target")"
+    cp "$example" "$target"
+    echo "Created $target"
   done
   ''',
 ]
+
+[tasks.test]
+description = "Run all unit tests, e.g. mise run test apps/balance or mise run test -t parseAmount"
+run = "bun test"
+
+[tasks."test:watch"]
+description = "Run the unit tests in watch mode"
+run = "bun test --watch"
+
+# --- Apps ---------------------------------------------------------------------
+
+[tasks.balance]
+description = "Credit card debt calculator, e.g. mise run balance -c 1 -a 25000"
+run = "bun apps/balance/calc_card_left.ts"
+
+[tasks."payment-formulas"]
+description = "Print the spreadsheet formulas for the credit payment sheet"
+run = "bun apps/payment_formulas/credit_payment_generator.js"
