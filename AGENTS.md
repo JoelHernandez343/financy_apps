@@ -76,5 +76,5 @@ Works out credit card debt from a card's limit and the "available" amount shown 
 
 ## Testing
 
-- Tests use the `node:test` and `node:assert/strict` APIs, run by `bun test`, not `bun:test`.
+- Tests use `bun:test` (`describe`, `it`, `it.each`, `expect`), run by `bun test`. Types come from `@types/bun` (`"types": ["bun"]` in `tsconfig.json`).
 - UI tests render `App` through `apps/balance/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.

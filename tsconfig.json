@@ -11,7 +11,7 @@
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
-        "types": ["node"]
+        "types": ["bun"]
     },
     "include": ["lib/**/*.ts", "apps/**/*.ts", "apps/**/*.tsx"],
     "exclude": ["node_modules"]
