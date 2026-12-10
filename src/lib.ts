@@ -1,0 +1,113 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+export interface Card {
+  id: number | string;
+  name: string;
+  limit: number;
+}
+
+export interface Summary {
+  limit: number;
+  available: number;
+  lastDebt: number;
+  installments: number;
+  currentPeriodDebt: number;
+  totalLiability: number;
+}
+
+const ROOT = path.join(import.meta.dirname, "..");
+
+/** User inputs such as cards.json: FINANCY_DATA_DIR, default data/ (relative to the repo root). */
+export const dataDir = () => path.resolve(ROOT, process.env.FINANCY_DATA_DIR || "data");
+
+/** Generated files: FINANCY_OUTPUT_DIR, default out/ (relative to the repo root). */
+export const outputDir = () => path.resolve(ROOT, process.env.FINANCY_OUTPUT_DIR || "out");
+
+export const cardsPath = () => path.join(dataDir(), "cards.json");
+
+/** Last values used, restored when the interactive mode opens. Local state, not an input. */
+const sessionPath = () => path.join(outputDir(), ".state", "last-session.json");
+
+// File paths are parameters (with the real location as default) so tests can use a temp dir.
+
+export function loadCards(file = cardsPath()): Card[] {
+  if (!fs.existsSync(file)) return [];
+
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as Card[];
+  } catch {
+    console.error("Error: cards.json is not a valid JSON file.");
+    return [];
+  }
+}
+
+export interface Session {
+  /** null means "Manual limit". */
+  cardId: Card["id"] | null;
+  limit: string;
+  available: string;
+  last: string;
+  pending: string;
+  savedAt: string;
+}
+
+export function loadSession(file = sessionPath()): Session | undefined {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as Session;
+  } catch {
+    return undefined; // missing or corrupted: just start empty
+  }
+}
+
+export function saveSession(session: Omit<Session, "savedAt">, file = sessionPath()): void {
+  try {
+    const data: Session = { ...session, savedAt: new Date().toISOString() };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+  } catch {
+    // Not being able to remember the session should never break the calculator
+  }
+}
+
+/** Finds a card by exact id or loose (substring) name match. */
+export function findCard(cards: Card[], search: string): Card | undefined {
+  const s = search.toLowerCase();
+  return cards.find((c) => c.id.toString().toLowerCase() === s || c.name.toLowerCase().includes(s));
+}
+
+/**
+ * Parses an amount typed by the user. Accepts "$", thousands separators and
+ * simple sums/subtractions, e.g. "1,200 + 350.50 - 100".
+ * Empty input resolves to `emptyValue` (undefined means "required").
+ * Returns NaN when the input is invalid.
+ */
+export function parseAmount(raw: string, emptyValue?: number): number {
+  // A trailing operator ("1200+") is tolerated so the value doesn't flicker to invalid while typing.
+  const cleaned = raw.replace(/[\s$,]/g, "").replace(/(\d|\.)[+-]$/, "$1");
+  if (cleaned === "") return emptyValue ?? NaN;
+  const num = String.raw`(?:\d+\.?\d*|\.\d+)`;
+  if (!new RegExp(`^[+-]?${num}([+-]${num})*$`).test(cleaned)) return NaN;
+
+  const terms = cleaned.match(/[+-]?[^+-]+/g) ?? [];
+  return terms.reduce((sum, t) => sum + Number(t), 0);
+}
+
+/** True when the raw input contains an operation (so it's worth showing the result). */
+export function isExpression(raw: string): boolean {
+  return /\d\s*[+-]/.test(raw.replace(/[\s$,]/g, ""));
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export function calculate(limit: number, available: number, lastDebt: number, installments: number): Summary {
+  const currentPeriodDebt = round2(limit - available - lastDebt - installments);
+  const totalLiability = round2(currentPeriodDebt + installments);
+  return { limit, available, lastDebt, installments, currentPeriodDebt, totalLiability };
+}
+
+const moneyFormatter = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+export function formatMoney(n: number): string {
+  return Number.isFinite(n) ? moneyFormatter.format(n) : "—";
+}

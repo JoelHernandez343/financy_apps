@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+
+# User inputs and outputs: only the examples in data/ are versioned.
+/data/*
+!/data/*.example.*
+/out/
+
+# Personal mise overrides, e.g. FINANCY_DATA_DIR.
+mise.local.toml

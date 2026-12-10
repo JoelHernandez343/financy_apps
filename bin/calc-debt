@@ -1,0 +1,13 @@
+#!/bin/sh
+# Launcher for the debt calculator. Works from any directory and through symlinks
+# (e.g. `ln -s "$PWD/bin/calc-debt" ~/.local/bin/calc-debt`).
+set -e
+
+ROOT="$(cd "$(dirname "$(realpath "$0")")/.." && pwd)"
+ENTRY="$ROOT/src/calc_card_left.ts"
+
+# Use the project's Bun version (mise.toml) regardless of the current directory.
+if command -v mise >/dev/null 2>&1; then
+  exec mise -C "$ROOT" exec -- bun "$ENTRY" "$@"
+fi
+exec bun "$ENTRY" "$@"

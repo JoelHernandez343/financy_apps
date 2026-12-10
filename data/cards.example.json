@@ -1,0 +1,5 @@
+[
+  { "id": 0, "name": "acme basic", "limit": 15000, "openingDate": "2024-01-15" },
+  { "id": 1, "name": "orbit gold", "limit": 30000, "openingDate": "2024-06-01" },
+  { "id": "trv", "name": "orbit travel", "limit": 80000, "openingDate": "2025-03-10" }
+]
