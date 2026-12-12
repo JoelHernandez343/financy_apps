@@ -51,6 +51,10 @@ const SessionSchema = z.object({
 });
 export type Session = z.infer<typeof SessionSchema>;
 
+/** The session without its timestamp: what the interactive form returns and saveSession stores. */
+export const FormStateSchema = SessionSchema.omit({ savedAt: true });
+export type FormState = z.infer<typeof FormStateSchema>;
+
 export function loadSession(file = sessionPath()): Session | undefined {
   try {
     return SessionSchema.safeParse(JSON.parse(fs.readFileSync(file, "utf8"))).data;
@@ -59,7 +63,7 @@ export function loadSession(file = sessionPath()): Session | undefined {
   }
 }
 
-export function saveSession(session: Omit<Session, "savedAt">, file = sessionPath()): void {
+export function saveSession(session: FormState, file = sessionPath()): void {
   try {
     const data: Session = { ...session, savedAt: new Date().toISOString() };
     fs.mkdirSync(path.dirname(file), { recursive: true });

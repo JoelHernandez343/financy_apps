@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { render, renderToString, Box, Text, useApp, useInput } from "ink";
-import { calculate, formatMoney, isExpression, parseAmount, type Card, type Session } from "./lib.ts";
+import {
+  calculate,
+  formatMoney,
+  FormStateSchema,
+  isExpression,
+  parseAmount,
+  type Card,
+  type FormState,
+} from "./lib.ts";
 
 type FieldId = "card" | "limit" | "available" | "last" | "pending";
 type AmountField = Exclude<FieldId, "card">;
@@ -24,9 +32,6 @@ interface EditState {
 
 const caretPos = (raw: string, cursor: number | null) => Math.min(cursor ?? raw.length, raw.length);
 
-/** What the form returns when it closes. */
-export type FormState = Omit<Session, "savedAt">;
-
 const LABELS: Record<FieldId, string> = {
   card: "Card",
   limit: "Limit",
@@ -45,6 +50,20 @@ const EMPTY_VALUE: Record<AmountField, number | undefined> = {
 
 const LABEL_WIDTH = 11;
 const COLUMN_WIDTH = 18;
+
+/** Parses the typed amounts (empty last/pending count as 0) and works out the debt. */
+const summarize = (limit: number, values: Record<Exclude<AmountField, "limit">, string>) =>
+  calculate(
+    limit,
+    parseAmount(values.available, EMPTY_VALUE.available),
+    parseAmount(values.last, EMPTY_VALUE.last),
+    parseAmount(values.pending, EMPTY_VALUE.pending),
+  );
+
+const debtColor = (current: number) => {
+  if (!Number.isFinite(current)) return "gray";
+  return current > 0 ? "yellow" : "green";
+};
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
 
@@ -78,8 +97,6 @@ function SummaryTable({
   total: number;
   current: number;
 }) {
-  const currentColor = !Number.isFinite(current) ? "gray" : current > 0 ? "yellow" : "green";
-
   return (
     <Box flexDirection="column" borderStyle="round" borderColor="cyan" alignSelf="flex-start">
       <Box paddingX={1}>
@@ -95,7 +112,7 @@ function SummaryTable({
           <Text>{formatMoney(total)}</Text>
         </SummaryColumn>
         <SummaryColumn label="Current debt" last>
-          <Text bold color={currentColor}>
+          <Text bold color={debtColor(current)}>
             {formatMoney(current)}
           </Text>
         </SummaryColumn>
@@ -118,6 +135,30 @@ function FieldRow({ id, focused, children }: { id: FieldId; focused: boolean; ch
   );
 }
 
+/** The typed text, with an inverse caret at `cursor` when the field is focused. */
+function TypedText({ raw, cursor }: { raw: string; cursor?: number }) {
+  if (cursor === undefined) return <>{raw}</>;
+  return (
+    <>
+      {raw.slice(0, cursor)}
+      <Text inverse>{raw[cursor] ?? " "}</Text>
+      {raw.slice(cursor + 1)}
+    </>
+  );
+}
+
+/** What follows the typed text: a warning when it's invalid, or the result of a sum. */
+function AmountHint({ raw, value }: { raw: string; value: number }) {
+  if (raw.trim() !== "" && Number.isNaN(value)) return <Text color="red">{"  invalid number"}</Text>;
+  if (raw === "" || !isExpression(raw)) return null;
+  return <Text dimColor>{`  = ${formatMoney(value)}`}</Text>;
+}
+
+const inputColor = (invalid: boolean, focused: boolean) => {
+  if (invalid) return "red";
+  return focused ? "white" : undefined;
+};
+
 /** `cursor` is the caret position, only passed for the focused field. */
 function AmountInput({ field, raw, cursor }: { field: AmountField; raw: string; cursor?: number }) {
   const focused = cursor !== undefined;
@@ -134,23 +175,11 @@ function AmountInput({ field, raw, cursor }: { field: AmountField; raw: string; 
           <Text dimColor italic>{` ${placeholder}`}</Text>
         </Text>
       ) : (
-        <Text color={invalid ? "red" : focused ? "white" : undefined}>
-          {focused ? (
-            <>
-              {raw.slice(0, cursor)}
-              <Text inverse>{raw[cursor] ?? " "}</Text>
-              {raw.slice(cursor + 1)}
-            </>
-          ) : (
-            raw
-          )}
+        <Text color={inputColor(invalid, focused)}>
+          <TypedText raw={raw} cursor={cursor} />
         </Text>
       )}
-      {invalid ? (
-        <Text color="red">{"  invalid number"}</Text>
-      ) : raw !== "" && isExpression(raw) ? (
-        <Text dimColor>{`  = ${formatMoney(value)}`}</Text>
-      ) : null}
+      <AmountHint raw={raw} value={value} />
     </Text>
   );
 }
@@ -188,29 +217,21 @@ export interface ReportProps {
 
 /** Same look as the interactive form, but static: used for the non-interactive output. */
 export function SummaryReport({ title, limit, values }: ReportProps) {
-  const amounts = {
-    available: parseAmount(values.available),
-    last: parseAmount(values.last, 0),
-    pending: parseAmount(values.pending, 0),
-  };
-  const summary = calculate(limit, amounts.available, amounts.last, amounts.pending);
-  const limitRows: [AmountField, string, number][] = values.limit !== undefined ? [["limit", values.limit, limit]] : [];
-  const rows: [AmountField, string, number][] = [
-    ...limitRows,
-    ["available", values.available, amounts.available],
-    ["last", values.last, amounts.last],
-    ["pending", values.pending, amounts.pending],
-  ];
+  const summary = summarize(limit, values);
+  const fields = AMOUNT_FIELDS.filter((field) => field !== "limit" || values.limit !== undefined);
 
   return (
     <Box flexDirection="column" paddingTop={1} paddingBottom={1}>
       <SummaryTable title={title} limit={limit} total={summary.totalLiability} current={summary.currentPeriodDebt} />
       <Box flexDirection="column" marginTop={1}>
-        {rows.map(([id, raw, value]) => (
-          <FieldRow key={id} id={id} focused={false}>
-            <ReportAmount raw={raw} value={value} />
-          </FieldRow>
-        ))}
+        {fields.map((id) => {
+          const raw = values[id] ?? "";
+          return (
+            <FieldRow key={id} id={id} focused={false}>
+              <ReportAmount raw={raw} value={parseAmount(raw, EMPTY_VALUE[id])} />
+            </FieldRow>
+          );
+        })}
       </Box>
     </Box>
   );
@@ -306,12 +327,7 @@ export function App({ cards, initial }: { cards: Card[]; initial: InitialValues 
   });
 
   const limit = isManual ? parseAmount(values.limit) : cards[cardIndex].limit;
-  const summary = calculate(
-    limit,
-    parseAmount(values.available),
-    parseAmount(values.last, 0),
-    parseAmount(values.pending, 0),
-  );
+  const summary = summarize(limit, values);
 
   return (
     <Box flexDirection="column" paddingTop={1}>
@@ -356,11 +372,6 @@ export async function runInteractive(cards: Card[], initial: InitialValues = {})
   }
   // Ctrl+C is handled by the form so it also returns the values
   const { waitUntilExit } = render(<App cards={cards} initial={initial} />, { exitOnCtrlC: false });
-  const result = await waitUntilExit();
-  return isFormState(result) ? result : undefined;
-}
-
-/** `waitUntilExit()` resolves with whatever `exit()` was given: the form, or `undefined` when nothing changed. */
-function isFormState(value: unknown): value is FormState {
-  return typeof value === "object" && value !== null && "cardId" in value && "available" in value;
+  // waitUntilExit() resolves with whatever exit() was given: the form, or undefined when nothing changed
+  return FormStateSchema.safeParse(await waitUntilExit()).data;
 }
