@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -64,7 +64,7 @@ describe("isExpression", () => {
 
 describe("calculate", () => {
   it("computes current period debt and total liability", () => {
-    // 28,500 limit − 25,000 available − 1,230 last − 500 pending
+    // 30,000 limit − 26,500 available − 1,230 last − 500 pending
     const s = calculate(30000, 26500, 1230, 500);
     expect(s.currentPeriodDebt).toBe(1770);
     expect(s.totalLiability).toBe(2270); // current + pending
@@ -124,16 +124,12 @@ describe("cards & session files", () => {
     expect(loadCards(path.join(dir, "missing.json"))).toEqual([]);
 
     const bad = path.join(dir, "cards.json");
+    using error = spyOn(console, "error").mockImplementation(() => {}); // restored at the end of the test
     fs.writeFileSync(bad, "{ not json");
-    const originalError = console.error;
-    console.error = () => {}; // silence the expected warning
-    try {
-      expect(loadCards(bad)).toEqual([]);
-      fs.writeFileSync(bad, JSON.stringify([{ id: 0, name: "acme basic", limit: "15000" }])); // limit as text
-      expect(loadCards(bad)).toEqual([]);
-    } finally {
-      console.error = originalError;
-    }
+    expect(loadCards(bad)).toEqual([]);
+    fs.writeFileSync(bad, JSON.stringify([{ id: 0, name: "acme basic", limit: "15000" }])); // limit as text
+    expect(loadCards(bad)).toEqual([]);
+    expect(error).toHaveBeenCalledTimes(2); // one warning per bad file
   });
 
   it("saveSession → loadSession round-trips and adds savedAt", () => {

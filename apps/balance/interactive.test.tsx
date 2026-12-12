@@ -157,16 +157,13 @@ describe("quitting", () => {
     expect(await waitUntilExit()).toBeUndefined();
   });
 
-  it("returns the form when something changed (Esc)", async () => {
+  it.each([
+    ["Esc", KEYS.escape],
+    ["Enter", KEYS.enter],
+  ])("returns the form when something changed (%s)", async (_name, key) => {
     const { press, waitUntilExit } = setup({ cardIndex: 1, available: "25000" });
-    await press(KEYS.down, KEYS.down, "500", KEYS.escape);
-    expect(await waitUntilExit()).toEqual({
-      cardId: 1,
-      limit: "",
-      available: "25000",
-      last: "500",
-      pending: "",
-    });
+    await press(KEYS.down, KEYS.down, "500", key);
+    expect(await waitUntilExit()).toEqual({ cardId: 1, limit: "", available: "25000", last: "500", pending: "" });
   });
 
   it("leaves the last frame on screen without caret or focus marker", async () => {
@@ -179,12 +176,6 @@ describe("quitting", () => {
     await waitUntilExit();
     expect(frame()).not.toMatch(/❯/);
     expect(row(frame(), "Available")).toMatch(/25000/); // the values stay
-  });
-
-  it("Enter quits too, returning the form", async () => {
-    const { press, waitUntilExit } = setup({ cardIndex: 1, available: "25000" });
-    await press(KEYS.down, KEYS.down, "500", KEYS.enter);
-    expect(await waitUntilExit()).toEqual({ cardId: 1, limit: "", available: "25000", last: "500", pending: "" });
   });
 
   it("returns the form on Ctrl+C too, with cardId null for a manual limit", async () => {
