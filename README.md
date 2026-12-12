@@ -20,7 +20,7 @@ mise tasks       # list every task
 | `mise run typecheck`           | Type check only (`bun check`)                                                                                                                      |
 | `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode                                                                                                     |
 | `mise run balance`             | [Credit card debt calculator](#balance)                                                                                                            |
-| `mise run payment-formulas`    | Print the spreadsheet formulas for the credit payment sheet                                                                                        |
+| `mise run payment-formulas`    | [Credit payment formulas](#payment-formulas) for the balance workbook                                                                              |
 
 Pass a task's own arguments after `--`, for example `mise run balance -- --help` or `mise run test -- -t parseAmount`.
 
@@ -46,6 +46,12 @@ Your cards live in `cards.json` (see [`data/balance/cards.example.json`](data/ba
 ```json
 [{ "id": 0, "name": "acme basic", "limit": 15000, "openingDate": "2024-01-15" }]
 ```
+
+### Payment formulas
+
+Prints the "Credit Payment" formulas of the balance workbook, ready to paste after its last filled row. Each payment date sums the debt of 3 cards (`=-debt!$N193 - debt!$N194 - debt!$N195`). The first row and the cards per payment are constants at the top of [`credit_payment_generator.ts`](apps/payment_formulas/credit_payment_generator.ts).
+
+Temporary: it will be deprecated once another tool replaces the workbook.
 
 ## Your data
 
