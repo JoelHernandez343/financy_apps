@@ -67,5 +67,5 @@ description = "Credit card debt calculator, e.g. mise run balance -- -c 1 -a 250
 run = "bun apps/balance/calc_card_left.ts"
 
 [tasks."payment-formulas"]
-description = "Print the spreadsheet formulas for the credit payment sheet"
-run = "bun apps/payment_formulas/credit_payment_generator.js"
+description = "Print the Credit Payment formulas for balance.xlsx (3 cards per payment, from debt row 193)"
+run = "bun apps/payment_formulas/credit_payment_generator.ts"

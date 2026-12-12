@@ -76,7 +76,7 @@ Works out credit card debt from a card's limit and the "available" amount shown 
 
 ### payment-formulas (`apps/payment_formulas/`)
 
-`credit_payment_generator.js`: a one-off script that prints spreadsheet formulas for the credit payment sheet. No inputs.
+`credit_payment_generator.ts`: prints the "Credit Payment" formulas (column F of the `balance` sheet in the old `balance.xlsx` workbook) to paste after its last filled row. Each payment date sums 3 consecutive rows of the `debt` sheet's `subtotal_debt` column (`N`), since cards are paid 3 + 3 per period. The first row and count are constants in the file (no arguments): update `FIRST_DEBT_ROW` when the sheet grows or `CARDS_PER_PAYMENT` if the grouping changes.
 
 ## Testing
 
