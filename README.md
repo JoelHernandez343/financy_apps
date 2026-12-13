@@ -19,29 +19,29 @@ mise tasks       # list every task
 | `mise run fmt` / `fmt:check`   | Format every file with `bun fmt` (Prettier rules in `.prettierrc.json`), or only check                                                             |
 | `mise run typecheck`           | Type check only (`bun check`)                                                                                                                      |
 | `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode                                                                                                     |
-| `mise run balance`             | [Credit card debt calculator](#balance)                                                                                                            |
+| `mise run card-debt`           | [Credit card debt calculator](#card-debt)                                                                                                          |
 | `mise run payment-formulas`    | [Credit payment formulas](#payment-formulas) for the balance workbook                                                                              |
 
-Pass a task's own arguments after `--`, for example `mise run balance -- --help` or `mise run test -- -t parseAmount`.
+Pass a task's own arguments after `--`, for example `mise run card-debt -- --help` or `mise run test -- -t parseAmount`.
 
 ## Apps
 
-### Balance
+### Card debt
 
 Works out how much you owe on a credit card from its limit and the "available" amount shown in your bank app, minus the last period's debt and pending installments.
 
-![The balance calculator in interactive mode](docs/images/balance.png)
+![The card debt calculator in interactive mode](docs/images/card_debt.png)
 
 ```sh
-mise run balance                          # interactive form, prefilled with your last run
-mise run balance -- -s                    # list your cards
-mise run balance -- -c gold -a 25000      # one-shot summary for a card
-mise run balance -- -l 30000 -a "26,500" -d "1200+30"
+mise run card-debt                        # interactive form, prefilled with your last run
+mise run card-debt -- -s                  # list your cards
+mise run card-debt -- -c gold -a 25000    # one-shot summary for a card
+mise run card-debt -- -l 30000 -a "26,500" -d "1200+30"
 ```
 
-Amounts accept `$`, thousands separators, and sums or subtractions (`1200+350-100`). Run `mise run balance -- --help` for every flag.
+Amounts accept `$`, thousands separators, and sums or subtractions (`1200+350-100`). Run `mise run card-debt -- --help` for every flag.
 
-Your cards live in `cards.json` (see [`data/balance/cards.example.json`](data/balance/cards.example.json)):
+Your cards live in `cards.json` (see [`data/card_debt/cards.example.json`](data/card_debt/cards.example.json)):
 
 ```json
 [{ "id": 0, "name": "acme basic", "limit": 15000, "openingDate": "2024-01-15" }]
@@ -65,10 +65,10 @@ FINANCY_DATA_DIR = "{{config_root}}/.work/data"
 FINANCY_OUTPUT_DIR = "{{config_root}}/.work/out"
 ```
 
-| Variable             | Default | Holds                                                            |
-| -------------------- | ------- | ---------------------------------------------------------------- |
-| `FINANCY_DATA_DIR`   | `data/` | Inputs, e.g. `balance/cards.json`                                |
-| `FINANCY_OUTPUT_DIR` | `out/`  | Outputs and local state, e.g. `balance/.state/last-session.json` |
+| Variable             | Default | Holds                                                              |
+| -------------------- | ------- | ------------------------------------------------------------------ |
+| `FINANCY_DATA_DIR`   | `data/` | Inputs, e.g. `card_debt/cards.json`                                |
+| `FINANCY_OUTPUT_DIR` | `out/`  | Outputs and local state, e.g. `card_debt/.state/last-session.json` |
 
 ## Adding an app
 

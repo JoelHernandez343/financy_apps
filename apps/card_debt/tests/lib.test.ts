@@ -117,7 +117,7 @@ describe("formatMoney", () => {
 });
 
 describe("cards & session files", () => {
-  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "balance-"));
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "card-debt-"));
 
   it("loadCards returns [] when the file is missing or invalid", () => {
     const dir = tmp();

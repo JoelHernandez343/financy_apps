@@ -19,10 +19,10 @@ export interface Summary {
   totalLiability: number;
 }
 
-export const cardsPath = () => path.join(dataDir("balance"), "cards.json");
+export const cardsPath = () => path.join(dataDir("card_debt"), "cards.json");
 
 /** Last values used, restored when the interactive mode opens. Local state, not an input. */
-const sessionPath = () => path.join(outputDir("balance"), ".state", "last-session.json");
+const sessionPath = () => path.join(outputDir("card_debt"), ".state", "last-session.json");
 
 // File paths are parameters (with the real location as default) so tests can use a temp dir.
 

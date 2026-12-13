@@ -45,8 +45,8 @@ Everything runs through mise tasks (`mise tasks` lists them); there are no `pack
 - Format: `mise run fmt` · check only: `mise run fmt:check`. `bun fmt` formats natively with Prettier's output and reads `.prettierrc.json` (`printWidth: 120`, otherwise Prettier defaults) and `.prettierignore` (which keeps it out of `.work/` and `out/`); the Prettier extension in VS Code reads the same files.
 - Lint: `mise run lint` (oxlint, type-aware through `oxlint-tsgolint`). `.oxlintrc.json` enforces the style rules above that a linter can check: no `as`/`!`/`any` (`as const` is allowed), `prefer-const`/`no-var`, and `toSorted`/`toReversed` over `sort`/`reverse`, plus oxlint's default correctness rules. An unavoidable assertion takes an `// oxlint-disable-next-line <rules>` comment that says why. Global gitignore isn't read, so `ignorePatterns` excludes `.work/` and `out/`. If `bun lint` ships (oxlint-compatible), only the task's command should change.
 - Types: `mise run typecheck` · everything: `mise run check` (format check, type check, lint, then tests). The pre-push hook runs `mise run check` (skip once with `git push --no-verify`).
-- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test -- apps/balance/tests/lib.test.ts`, `mise run test -- -t "parseAmount"`
-- Apps: `mise run balance -- [flags]`, `mise run payment-formulas`
+- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test -- apps/card_debt/tests/lib.test.ts`, `mise run test -- -t "parseAmount"`
+- Apps: `mise run card-debt -- [flags]`, `mise run payment-formulas`
 - Always put a task's own arguments after `--`: without it mise answers `-h/--help` itself (anywhere in the arguments) instead of passing it on.
 
 To add an app: create `apps/<name>/`, put example inputs in `data/<name>/*.example.*`, read paths with `dataDir("<name>")`/`outputDir("<name>")` from `lib/paths.ts`, and add a `<name>` task (plus `<name>:…` subtasks if needed) to `mise.toml`.
@@ -55,26 +55,26 @@ To add an app: create `apps/<name>/`, put example inputs in `data/<name>/*.examp
 
 `lib/paths.ts` resolves two env vars set in `mise.toml` (loaded by `mise activate`, `mise exec`, and `mise run`) from the repo root, with the same defaults when unset, and gives each app its own subfolder:
 
-| Variable             | Default | Holds                                                                    |
-| -------------------- | ------- | ------------------------------------------------------------------------ |
-| `FINANCY_DATA_DIR`   | `data/` | user inputs, e.g. `balance/cards.json`                                   |
-| `FINANCY_OUTPUT_DIR` | `out/`  | generated files and local state, e.g. `balance/.state/last-session.json` |
+| Variable             | Default | Holds                                                                      |
+| -------------------- | ------- | -------------------------------------------------------------------------- |
+| `FINANCY_DATA_DIR`   | `data/` | user inputs, e.g. `card_debt/cards.json`                                   |
+| `FINANCY_OUTPUT_DIR` | `out/`  | generated files and local state, e.g. `card_debt/.state/last-session.json` |
 
 Only `data/**/*.example.*` is versioned. The untracked `mise.local.toml` points both variables at `.work/data` and `.work/out` (`.work/` is ignored globally) for the real data.
 
 ## Apps
 
-### balance (`apps/balance/`)
+### card-debt (`apps/card_debt/`)
 
 Code in `src/`, tests (and their `test-utils.ts`) in `tests/`.
 
-Works out credit card debt from a card's limit and the "available" amount shown in the bank app. The terminal UI uses Ink (React). Run it with `mise run balance -- [flags]`.
+Works out credit card debt from a card's limit and the "available" amount shown in the bank app. The terminal UI uses Ink (React). Run it with `mise run card-debt -- [flags]`.
 
-- `calc_card_left.ts`: entry point. Parses flags with `node:util` `parseArgs`. It runs in **interactive mode** when `--available` is missing or `-i` is passed. Otherwise it prints a static summary. Both paths save the inputs to the session file.
+- `main.ts`: entry point. Parses flags with `node:util` `parseArgs`. It runs in **interactive mode** when `--available` is missing or `-i` is passed. Otherwise it prints a static summary. Both paths save the inputs to the session file.
 - `lib.ts`: pure logic and file I/O. Includes `calculate` (current period debt = limit − available − last − pending; total = current + pending), `parseAmount` (accepts `$`, thousands commas and `+`/`-` expressions, tolerates a trailing operator, returns `NaN` when invalid, and takes an `emptyValue` for optional fields), `findCard` (exact id or substring of the name), and loading/saving cards and the session (validated with Zod schemas, from which `Card`, `Session` and `FormState` (the session without `savedAt`) are inferred). File paths are default parameters so tests can pass temp-dir paths.
 - `interactive.tsx`: the Ink `App` form plus `SummaryReport`/`renderSummary` (the same look, rendered statically with `renderToString` for non-interactive output). Field values stay **raw strings** until display, so the session file and form store what the user typed (e.g. `"1200+350"`). The card selector has one extra "Manual limit" option at index `cards.length`, which shows the `limit` field. In the session, `cardId: null` means manual. `runInteractive` resolves to the final form, or to `undefined` if nothing changed, so opening and quitting doesn't overwrite the last run.
 - Interactive prefill order: CLI flags override `last-session.json`, unless `--fresh` is passed. `--fresh` doesn't stop the run from saving a new session.
-- Data: `cards.json` (`id`, `name`, `limit`, `openingDate`) in `$FINANCY_DATA_DIR/balance/`; the session in `$FINANCY_OUTPUT_DIR/balance/.state/`.
+- Data: `cards.json` (`id`, `name`, `limit`, `openingDate`) in `$FINANCY_DATA_DIR/card_debt/`; the session in `$FINANCY_OUTPUT_DIR/card_debt/.state/`.
 
 ### payment-formulas (`apps/payment_formulas/`)
 
@@ -83,4 +83,4 @@ Works out credit card debt from a card's limit and the "available" amount shown 
 ## Testing
 
 - Tests use `bun:test` (`describe`, `it`, `it.each`, `expect`), run by `bun test`. Types come from `@types/bun` (`"types": ["bun"]` in `tsconfig.json`).
-- UI tests render `App` through `apps/balance/tests/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.
+- UI tests render `App` through `apps/card_debt/tests/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.

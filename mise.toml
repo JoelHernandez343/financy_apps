@@ -1,6 +1,6 @@
 # Tool versions and project tasks. Run `mise tasks` to list them.
 #
-# Each app lives in apps/<name>/ and has its tasks named after it (e.g. balance).
+# Each app lives in apps/<name>/ and has its tasks named after it (e.g. card-debt).
 
 [tools]
 bun = "1.4"
@@ -33,7 +33,7 @@ run = [
 ]
 
 [tasks.test]
-description = "Run all unit tests, e.g. mise run test -- apps/balance or mise run test -- -t parseAmount"
+description = "Run all unit tests, e.g. mise run test -- apps/card_debt or mise run test -- -t parseAmount"
 run = "bun test"
 
 [tasks."test:watch"]
@@ -62,9 +62,9 @@ run = ["bun fmt --check", "bun check", "bunx oxlint", "bun test"]
 
 # --- Apps ---------------------------------------------------------------------
 
-[tasks.balance]
-description = "Credit card debt calculator, e.g. mise run balance -- -c 1 -a 25000"
-run = "bun apps/balance/src/calc_card_left.ts"
+[tasks.card-debt]
+description = "Credit card debt calculator, e.g. mise run card-debt -- -c 1 -a 25000"
+run = "bun apps/card_debt/src/main.ts"
 
 [tasks."payment-formulas"]
 description = "Print the Credit Payment formulas for balance.xlsx (3 cards per payment, from debt row 193)"
