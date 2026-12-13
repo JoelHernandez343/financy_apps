@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import { App, renderSummary, type InitialValues } from "./interactive.tsx";
-import type { Card } from "./lib.ts";
+import { App, renderSummary, type InitialValues } from "../src/interactive.tsx";
+import type { Card } from "../src/lib.ts";
 import { KEYS, renderApp } from "./test-utils.ts";
 
 const cards: Card[] = [

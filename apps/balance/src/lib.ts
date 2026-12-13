@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { z } from "zod";
-import { dataDir, outputDir } from "../../lib/paths.ts";
+import { dataDir, outputDir } from "../../../lib/paths.ts";
 
 const CardSchema = z.object({
   id: z.union([z.number(), z.string()]),

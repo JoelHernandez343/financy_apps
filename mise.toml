@@ -64,7 +64,7 @@ run = ["bun fmt --check", "bun check", "bunx oxlint", "bun test"]
 
 [tasks.balance]
 description = "Credit card debt calculator, e.g. mise run balance -- -c 1 -a 25000"
-run = "bun apps/balance/calc_card_left.ts"
+run = "bun apps/balance/src/calc_card_left.ts"
 
 [tasks."payment-formulas"]
 description = "Print the Credit Payment formulas for balance.xlsx (3 cards per payment, from debt row 193)"

@@ -45,7 +45,7 @@ Everything runs through mise tasks (`mise tasks` lists them); there are no `pack
 - Format: `mise run fmt` · check only: `mise run fmt:check`. `bun fmt` formats natively with Prettier's output and reads `.prettierrc.json` (`printWidth: 120`, otherwise Prettier defaults) and `.prettierignore` (which keeps it out of `.work/` and `out/`); the Prettier extension in VS Code reads the same files.
 - Lint: `mise run lint` (oxlint, type-aware through `oxlint-tsgolint`). `.oxlintrc.json` enforces the style rules above that a linter can check: no `as`/`!`/`any` (`as const` is allowed), `prefer-const`/`no-var`, and `toSorted`/`toReversed` over `sort`/`reverse`, plus oxlint's default correctness rules. An unavoidable assertion takes an `// oxlint-disable-next-line <rules>` comment that says why. Global gitignore isn't read, so `ignorePatterns` excludes `.work/` and `out/`. If `bun lint` ships (oxlint-compatible), only the task's command should change.
 - Types: `mise run typecheck` · everything: `mise run check` (format check, type check, lint, then tests). The pre-push hook runs `mise run check` (skip once with `git push --no-verify`).
-- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test -- apps/balance/lib.test.ts`, `mise run test -- -t "parseAmount"`
+- Tests: `mise run test` · watch: `mise run test:watch`. Extra arguments go to `bun test`: `mise run test -- apps/balance/tests/lib.test.ts`, `mise run test -- -t "parseAmount"`
 - Apps: `mise run balance -- [flags]`, `mise run payment-formulas`
 - Always put a task's own arguments after `--`: without it mise answers `-h/--help` itself (anywhere in the arguments) instead of passing it on.
 
@@ -66,6 +66,8 @@ Only `data/**/*.example.*` is versioned. The untracked `mise.local.toml` points 
 
 ### balance (`apps/balance/`)
 
+Code in `src/`, tests (and their `test-utils.ts`) in `tests/`.
+
 Works out credit card debt from a card's limit and the "available" amount shown in the bank app. The terminal UI uses Ink (React). Run it with `mise run balance -- [flags]`.
 
 - `calc_card_left.ts`: entry point. Parses flags with `node:util` `parseArgs`. It runs in **interactive mode** when `--available` is missing or `-i` is passed. Otherwise it prints a static summary. Both paths save the inputs to the session file.
@@ -81,4 +83,4 @@ Works out credit card debt from a card's limit and the "available" amount shown 
 ## Testing
 
 - Tests use `bun:test` (`describe`, `it`, `it.each`, `expect`), run by `bun test`. Types come from `@types/bun` (`"types": ["bun"]` in `tsconfig.json`).
-- UI tests render `App` through `apps/balance/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.
+- UI tests render `App` through `apps/balance/tests/test-utils.ts`, a hand-written stand-in for ink-testing-library with fake stdin/stdout, `KEYS` escape sequences, `press(...)` and `waitUntilExit()`. Assertions match against the frame with colors stripped. A lone `KEYS.escape` waits 100 ms because of Ink's escape-sequence timeout.

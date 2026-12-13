@@ -12,7 +12,7 @@ import {
   parseAmount,
   saveSession,
   type Card,
-} from "./lib.ts";
+} from "../src/lib.ts";
 
 describe("parseAmount", () => {
   it("parses plain numbers and decimals", () => {
