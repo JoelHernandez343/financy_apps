@@ -69,3 +69,7 @@ run = "bun apps/card_debt/src/main.ts"
 [tasks."payment-formulas"]
 description = "Print the Credit Payment formulas for balance.xlsx (3 cards per payment, from debt row 193)"
 run = "bun apps/payment_formulas/credit_payment_generator.ts"
+
+[tasks.statements]
+description = "Extract bank statement PDFs into reconciled JSON files, e.g. mise run statements -- -b banamex"
+run = "bun apps/statements/src/main.ts"
