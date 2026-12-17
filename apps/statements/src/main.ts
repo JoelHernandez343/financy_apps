@@ -5,7 +5,7 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { dataDir, outputDir } from "../../../lib/paths.ts";
-import { renderReport, type AccountReportItem } from "./format.ts";
+import { renderHelp, renderReport, type AccountReportItem } from "./format.ts";
 import { PARSERS } from "./parsers/index.ts";
 import { parseStatement } from "./parsers/types.ts";
 import { extractPdf } from "./pdf.ts";
@@ -25,21 +25,12 @@ const options = {
 } satisfies ParseArgsConfig["options"];
 
 function showHelp(): void {
-  console.log(`
-Bank Statements Extractor CLI
-Usage: mise run statements -- [options]
-
-Reads PDFs from:  ${dataDir("statements")}/<bank>/<account>/*.pdf
-Writes JSON to:   ${outputDir("statements")}/<bank>/<account>.json
-
-Parsers are selected automatically from each PDF's content (never from dates or file names).
-
-Options:
-  -b, --bank <name>     Only process statements under this bank folder.
-  -a, --account <name>  Only process statements under this account folder.
-      --dry-run         Parse and verify reconciliation without writing JSON files.
-  -h, --help            Show this help menu.
-`);
+  console.log(
+    renderHelp({
+      inputDir: dataDir("statements"),
+      outputDir: outputDir("statements"),
+    }),
+  );
 }
 
 interface AccountTarget {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { renderReport } from "../src/format.ts";
+import { renderHelp, renderReport } from "../src/format.ts";
 
 describe("renderReport", () => {
   it("renders a rounded summary card and a bank/account tree", () => {
@@ -41,5 +41,23 @@ describe("renderReport", () => {
     expect(out).toContain("out/statements/acme_bank/card_a.json");
     expect(out).toContain("└── checking  ! 0/1 reconciled  (2026-02 → 2026-02)");
     expect(out).toContain("! 2026-02.pdf: diff 1.00 MXN");
+  });
+});
+
+describe("renderHelp", () => {
+  it("renders the shared summary card and options tree", () => {
+    const out = renderHelp({
+      inputDir: "/repo/data/statements",
+      outputDir: "/repo/out/statements",
+      cwd: "/repo",
+      color: false,
+    });
+
+    expect(out).toContain("╭");
+    expect(out).toContain("STATEMENTS");
+    expect(out).toContain("Input:  data/statements/<bank>/<account>/*.pdf");
+    expect(out).toContain("Output: out/statements/<bank>/<account>.json");
+    expect(out).toContain("├── -b, --bank <name>");
+    expect(out).toContain("└── -h, --help");
   });
 });

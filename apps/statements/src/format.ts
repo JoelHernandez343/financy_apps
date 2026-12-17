@@ -13,10 +13,18 @@ export interface AccountReportItem {
   reconciliationFailures: { file: string; warnings: string[] }[];
 }
 
-export interface ReportOptions {
-  dryRun: boolean;
+export interface FormatOptions {
   cwd?: string;
   color?: boolean;
+}
+
+export interface ReportOptions extends FormatOptions {
+  dryRun: boolean;
+}
+
+export interface HelpOptions extends FormatOptions {
+  inputDir: string;
+  outputDir: string;
 }
 
 interface Palette {
@@ -27,6 +35,12 @@ interface Palette {
   green: (s: string) => string;
   yellow: (s: string) => string;
   red: (s: string) => string;
+}
+
+interface CardRow {
+  visible: string;
+  styled: string;
+  raw?: boolean;
 }
 
 function makePalette(enabled: boolean): Palette {
@@ -42,11 +56,41 @@ function makePalette(enabled: boolean): Palette {
   };
 }
 
+function resolvePalette(color?: boolean): Palette {
+  const useColor = color ?? (Boolean(process.stdout.isTTY) && !process.env.NO_COLOR);
+  return makePalette(useColor);
+}
+
 const COLUMN_WIDTH = 16;
 
 function padCell(visible: string, styled: string, width: number): string {
   const pad = Math.max(0, width - visible.length);
   return `${styled}${" ".repeat(pad)}`;
+}
+
+function formatDisplayPath(filePath: string, cwd: string): string {
+  const rel = path.relative(cwd, filePath);
+  return rel.startsWith("..") ? filePath : rel;
+}
+
+/** Shared rounded cyan card matching card_debt's visual style. */
+function renderCard(title: string, rows: readonly CardRow[], c: Palette): string[] {
+  const innerWidth = Math.max(
+    title.length + 2,
+    ...rows.map((row) => (row.raw ? row.visible.length : row.visible.length + 2)),
+  );
+  const border = (s: string) => c.cyan(s);
+  const top = border(`╭${"─".repeat(innerWidth)}╮`);
+  const bottom = border(`╰${"─".repeat(innerWidth)}╯`);
+  const titleLine = `${border("│")} ${padCell(title, c.bold(c.cyan(title)), innerWidth - 2)} ${border("│")}`;
+
+  const bodyLines = rows.map((row) =>
+    row.raw
+      ? `${border("│")}${padCell(row.visible, row.styled, innerWidth)}${border("│")}`
+      : `${border("│")} ${padCell(row.visible, row.styled, innerWidth - 2)} ${border("│")}`,
+  );
+
+  return [top, titleLine, ...bodyLines, bottom];
 }
 
 function renderSummaryCard(items: readonly AccountReportItem[], dryRun: boolean, c: Palette): string[] {
@@ -77,31 +121,19 @@ function renderSummaryCard(items: readonly AccountReportItem[], dryRun: boolean,
     },
   ];
 
-  // Each column has 1 space left + COLUMN_WIDTH + 1 space right; separated by `│`
-  const innerWidth = columns.length * (COLUMN_WIDTH + 2) + (columns.length - 1);
-  const border = (s: string) => c.cyan(s);
   const divider = c.gray("│");
+  const labelRow: CardRow = {
+    raw: true,
+    visible: columns.map((col) => ` ${col.label.padEnd(COLUMN_WIDTH)} `).join("│"),
+    styled: columns.map((col) => ` ${padCell(col.label, c.dim(col.label), COLUMN_WIDTH)} `).join(divider),
+  };
+  const valueRow: CardRow = {
+    raw: true,
+    visible: columns.map((col) => ` ${col.value.padEnd(COLUMN_WIDTH)} `).join("│"),
+    styled: columns.map((col) => ` ${padCell(col.value, col.styledValue, COLUMN_WIDTH)} `).join(divider),
+  };
 
-  const top = border(`╭${"─".repeat(innerWidth)}╮`);
-  const bottom = border(`╰${"─".repeat(innerWidth)}╯`);
-  const titleLine = `${border("│")} ${padCell(title, c.bold(c.cyan(title)), innerWidth - 2)} ${border("│")}`;
-
-  const labelRow =
-    border("│") +
-    columns.map((col) => ` ${padCell(col.label, c.dim(col.label), COLUMN_WIDTH)} `).join(divider) +
-    border("│");
-
-  const valueRow =
-    border("│") +
-    columns.map((col) => ` ${padCell(col.value, col.styledValue, COLUMN_WIDTH)} `).join(divider) +
-    border("│");
-
-  return [top, titleLine, labelRow, valueRow, bottom];
-}
-
-function formatDisplayPath(filePath: string, cwd: string): string {
-  const rel = path.relative(cwd, filePath);
-  return rel.startsWith("..") ? filePath : rel;
+  return renderCard(title, [labelRow, valueRow], c);
 }
 
 function renderTree(items: readonly AccountReportItem[], cwd: string, c: Palette): string[] {
@@ -170,12 +202,64 @@ function renderTree(items: readonly AccountReportItem[], cwd: string, c: Palette
 
 /** Render a card_debt-style summary box followed by a bank/account tree. */
 export function renderReport(items: readonly AccountReportItem[], options: ReportOptions): string {
-  const useColor = options.color ?? (Boolean(process.stdout.isTTY) && !process.env.NO_COLOR);
+  const c = resolvePalette(options.color);
   const cwd = options.cwd ?? process.cwd();
-  const c = makePalette(useColor);
 
   const cardLines = renderSummaryCard(items, options.dryRun, c);
   const treeLines = renderTree(items, cwd, c);
 
   return ["", ...cardLines, "", ...treeLines].join("\n");
+}
+
+const HELP_FLAGS: readonly { flag: string; description: string }[] = [
+  { flag: "-b, --bank <name>", description: "Only process statements under this bank folder." },
+  { flag: "-a, --account <name>", description: "Only process statements under this account folder." },
+  { flag: "    --dry-run", description: "Parse and verify reconciliation without writing JSON files." },
+  { flag: "-h, --help", description: "Show this help menu." },
+];
+
+/** Render the `--help` output using the same rounded card and tree style as the report. */
+export function renderHelp(options: HelpOptions): string {
+  const c = resolvePalette(options.color);
+  const cwd = options.cwd ?? process.cwd();
+
+  const inputPattern = `${formatDisplayPath(options.inputDir, cwd)}/<bank>/<account>/*.pdf`;
+  const outputPattern = `${formatDisplayPath(options.outputDir, cwd)}/<bank>/<account>.json`;
+
+  const cardRows: CardRow[] = [
+    {
+      visible: "Extract bank statement PDFs into reconciled JSON files.",
+      styled: c.dim("Extract bank statement PDFs into reconciled JSON files."),
+    },
+    {
+      visible: "Usage:  mise run statements -- [options]",
+      styled: `${c.dim("Usage:")}  ${c.bold("mise run statements -- [options]")}`,
+    },
+    {
+      visible: `Input:  ${inputPattern}`,
+      styled: `${c.dim("Input:")}  ${inputPattern}`,
+    },
+    {
+      visible: `Output: ${outputPattern}`,
+      styled: `${c.dim("Output:")} ${outputPattern}`,
+    },
+  ];
+
+  const cardLines = renderCard("STATEMENTS", cardRows, c);
+  const maxFlagLen = Math.max(...HELP_FLAGS.map((entry) => entry.flag.length));
+  const optionLines = HELP_FLAGS.map((entry, index) => {
+    const branch = c.gray(index === HELP_FLAGS.length - 1 ? "└──" : "├──");
+    return `${branch} ${c.bold(entry.flag.padEnd(maxFlagLen))}  ${entry.description}`;
+  });
+
+  return [
+    "",
+    ...cardLines,
+    "",
+    c.bold(c.cyan("Options")),
+    ...optionLines,
+    "",
+    c.dim("Parsers are selected automatically from each PDF's content."),
+    "",
+  ].join("\n");
 }
