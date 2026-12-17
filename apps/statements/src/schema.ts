@@ -32,6 +32,7 @@ export const CreditCardTransactionSchema = z.object({
   operationDate: IsoDateSchema,
   postingDate: IsoDateSchema.nullable(),
   description: z.string(),
+  category: z.string().optional(),
   kind: CreditCardTransactionKindSchema,
   amount: MoneySchema,
   installment: z

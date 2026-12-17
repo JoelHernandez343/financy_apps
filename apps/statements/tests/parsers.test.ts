@@ -3,6 +3,8 @@ import { banamexCheckingParser } from "../src/parsers/banamex/checking.ts";
 import { banamexCreditLegacyParser } from "../src/parsers/banamex/credit-legacy.ts";
 import { banamexCreditUniversalParser } from "../src/parsers/banamex/credit-universal.ts";
 import { PARSERS } from "../src/parsers/index.ts";
+import { nuCreditLegacyParser } from "../src/parsers/nu/credit-legacy.ts";
+import { nuCreditUniversalParser } from "../src/parsers/nu/credit-universal.ts";
 import { detectParser, parseStatement, type StatementParser } from "../src/parsers/types.ts";
 import { groupItemsIntoLines, type ExtractedPdf, type PdfPage, type PdfTextItem } from "../src/pdf.ts";
 
@@ -47,7 +49,7 @@ describe("Banamex credit card legacy parser", () => {
   it("auto-detects and parses legacy format including 2-line FX and MSI", () => {
     const page1 = makePage(1, [
       [710, [[309, "Tarjeta de Crédito"]]],
-      [690, [[309, "ACME CARD"]]],
+      [690, [[309, "CITIBANAMEX ACME"]]],
       [660, [[309, "Del 4 de abril al 03 de mayo de 2024,"]]],
       [
         630,
@@ -246,7 +248,7 @@ describe("Banamex credit card universal parser", () => {
         620,
         [
           [26, "Tarjeta de Crédito"],
-          [99, "ACME EXAMPLE"],
+          [99, "ACME BANAMEX"],
         ],
       ],
       [
@@ -557,6 +559,464 @@ describe("Banamex checking parser", () => {
       date: "2024-04-16",
       kind: "withdrawal",
       amount: { mxn: -200, atoms: "-2000000" },
+    });
+    expect(stmt.reconciliation.ok).toBe(true);
+  });
+});
+
+describe("Nu credit card legacy parser", () => {
+  it("auto-detects and parses Nu legacy credit statements with categories, payments, and refunds", () => {
+    const page1 = makePage(1, [
+      [
+        456,
+        [
+          [118, "Periodo"],
+          [173, "05 JUN - 05 JUL (30 días)"],
+        ],
+      ],
+      [
+        437,
+        [
+          [118, "Fecha de corte"],
+          [212, "05 JUL 2023"],
+        ],
+      ],
+      [
+        418,
+        [
+          [118, "Fecha límite de pago"],
+          [244, "17 JUL 2023"],
+        ],
+      ],
+      [
+        333,
+        [
+          [118, "Saldo total del periodo"],
+          [295, "Pago para no generar intereses"],
+          [475, "$450.00"],
+        ],
+      ],
+      [
+        313,
+        [
+          [118, "$450.00"],
+          [295, "Pago mínimo"],
+          [378, "$75"],
+        ],
+      ],
+    ]);
+
+    const page2 = makePage(2, [
+      [
+        768,
+        [
+          [145, "TARJETA:"],
+          [208, "5000 •••• •••• 9999"],
+        ],
+      ],
+      [
+        713,
+        [
+          [38, "USO DE TU TARJETA DE CRÉDITO"],
+          [420, "Límite de crédito"],
+          [518, "$5,000"],
+        ],
+      ],
+      [
+        680,
+        [
+          [141, "Compras, retiros y mensualidades del periodo"],
+          [394, "$450.00"],
+        ],
+      ],
+      [
+        661,
+        [
+          [141, "Comisiones"],
+          [209, "$0"],
+        ],
+      ],
+      [
+        623,
+        [
+          [141, "Saldo total pendiente a meses"],
+          [310, "$0"],
+        ],
+      ],
+      [
+        604,
+        [
+          [141, "Límite disponible"],
+          [241, "$4,550.00"],
+        ],
+      ],
+      [
+        541,
+        [
+          [40, "RESUMEN DE TRANSACCIONES"],
+          [378, "MONTOS EN PESOS MEXICANOS"],
+        ],
+      ],
+      [
+        500,
+        [
+          [95, "Saldo al corte del periodo anterior (JUN 2023)"],
+          [510, "$300.00"],
+        ],
+      ],
+      [
+        475,
+        [
+          [95, "Pagos a tu tarjeta en el periodo"],
+          [502, "- $300.00"],
+        ],
+      ],
+      [
+        450,
+        [
+          [95, "Compras"],
+          [504, "$550.00"],
+        ],
+      ],
+      [
+        425,
+        [
+          [95, "Abonos y devoluciones"],
+          [509, "- $100.00"],
+        ],
+      ],
+      [
+        400,
+        [
+          [95, "Retiros de efectivo"],
+          [525, "$0.00"],
+        ],
+      ],
+      [
+        375,
+        [
+          [95, "Comisiones"],
+          [525, "$0.00"],
+        ],
+      ],
+      [
+        350,
+        [
+          [95, "Intereses de saldo revolvente"],
+          [525, "$0.00"],
+        ],
+      ],
+      [
+        325,
+        [
+          [95, "Intereses de saldo a meses"],
+          [525, "$0.00"],
+        ],
+      ],
+      [
+        300,
+        [
+          [95, "IVA"],
+          [525, "$0.00"],
+        ],
+      ],
+      [
+        250,
+        [
+          [95, "Saldo a meses con o sin intereses de este periodo"],
+          [525, "$0.00"],
+        ],
+      ],
+      [107, [[39, "Nu México Financiera, S.A. de C.V., S.F.P."]]],
+    ]);
+
+    const page3 = makePage(3, [
+      [
+        720,
+        [
+          [40, "TRANSACCIONES"],
+          [149, "DE 05 JUN A 05 JUL (30 DÍAS)"],
+        ],
+      ],
+      [
+        688,
+        [
+          [97, "10 JUN"],
+          [171, "Servicio"],
+          [262, "Streaming Demo"],
+          [509, "$150.00"],
+        ],
+      ],
+      [
+        664,
+        [
+          [275, "Cambio (MXN 1.00 = $1)"],
+          [488, "MXN 150.00"],
+        ],
+      ],
+      [
+        638,
+        [
+          [97, "12 JUN"],
+          [171, "¡Muchas gracias!"],
+          [262, "Pago a tu tarjeta de crédito"],
+          [498, "- $300.00"],
+        ],
+      ],
+      [
+        613,
+        [
+          [97, "20 JUN"],
+          [171, "Ocio"],
+          [262, "Tienda Demo"],
+          [509, "$400.00"],
+        ],
+      ],
+      [
+        588,
+        [
+          [97, "22 JUN"],
+          [273, "Devolución"],
+          [506, "- $100.00"],
+        ],
+      ],
+      [
+        550,
+        [
+          [262, "Saldo final del periodo"],
+          [501, "$450.00"],
+        ],
+      ],
+    ]);
+
+    const pdf = makePdf("nu-sample.pdf", [page1, page2, page3]);
+    const parsed = parseStatement(pdf, PARSERS);
+
+    expect(parsed.parser.id).toBe(nuCreditLegacyParser.id);
+    if (parsed.accountType !== "credit_card") throw new Error("unreachable");
+
+    const stmt = parsed.statement;
+    expect(stmt.cardLast4).toBe("9999");
+    expect(stmt.periodStart).toBe("2023-06-05");
+    expect(stmt.periodEnd).toBe("2023-07-05");
+    expect(stmt.dueDate).toBe("2023-07-17");
+    expect(stmt.transactions).toHaveLength(4);
+    expect(stmt.transactions[0]).toMatchObject({
+      operationDate: "2023-06-10",
+      category: "Servicio",
+      kind: "charge",
+      amount: { mxn: 150, atoms: "1500000" },
+    });
+    expect(stmt.transactions[1]?.kind).toBe("payment");
+    expect(stmt.transactions[3]?.kind).toBe("refund");
+    expect(stmt.reconciliation.ok).toBe(true);
+  });
+});
+
+describe("Nu credit card universal parser", () => {
+  it("auto-detects and parses Nu universal credit statements with MSI and refunds", () => {
+    const page1 = makePage(1, [
+      [
+        738,
+        [
+          [308, "Periodo:"],
+          [431, "12 ABR 2026 al 11 MAY 2026"],
+        ],
+      ],
+      [
+        684,
+        [
+          [308, "Fecha límite de pago"],
+          [390, ":"],
+          [451, "Viernes, 22 MAY 2026"],
+        ],
+      ],
+      [676, [[53, "Producto: Tarjeta de Crédito Nu, Demo"]]],
+      [662, [[53, "Número de tarjeta: XXXX-XXXX-XXXX-8888"]]],
+      [
+        622,
+        [
+          [308, "Pago mínimo"],
+          [361, ":"],
+          [502, "$200.00"],
+        ],
+      ],
+      [428, [[61, "RESUMEN DE CARGOS Y ABONOS DEL PERIODO"]]],
+      [
+        408,
+        [
+          [53, "Adeudo del periodo anterior"],
+          [216, "="],
+          [246, "$500.00"],
+        ],
+      ],
+      [
+        387,
+        [
+          [53, "Cargos regulares (no a meses)"],
+          [216, "+"],
+          [240, "$300.00"],
+        ],
+      ],
+      [
+        369,
+        [
+          [53, "Cargos y compras a meses (capital)"],
+          [216, "+"],
+          [247, "$250.00"],
+        ],
+      ],
+      [
+        351,
+        [
+          [53, "Monto de intereses"],
+          [216, "+"],
+          [254, "$0.00"],
+        ],
+      ],
+      [
+        334,
+        [
+          [53, "Monto de comisiones"],
+          [216, "+"],
+          [254, "$0.00"],
+        ],
+      ],
+      [
+        315,
+        [
+          [53, "IVA de intereses y comisiones"],
+          [216, "+"],
+          [254, "$0.00"],
+        ],
+      ],
+      [
+        298,
+        [
+          [53, "Pagos y abonos"],
+          [216, "-"],
+          [246, "$500.00"],
+        ],
+      ],
+      [
+        278,
+        [
+          [53, "PAGO PARA NO GENERAR INTERESES"],
+          [216, "="],
+          [240, "$550.00"],
+        ],
+      ],
+      [
+        153,
+        [
+          [308, "Saldo cargos a meses"],
+          [481, "$500.00"],
+        ],
+      ],
+      [
+        134,
+        [
+          [337, "Saldo deudor total"],
+          [518, "$0.00"],
+        ],
+      ],
+      [
+        115,
+        [
+          [337, "Límite de crédito"],
+          [498, "$10,000.00"],
+        ],
+      ],
+      [
+        96,
+        [
+          [337, "Crédito disponible"],
+          [500, "$8,950.00"],
+        ],
+      ],
+    ]);
+
+    const page2 = makePage(2, [
+      [605, [[172, "COMPRAS Y CARGOS DIFERIDOS A MESES SIN INTERESES"]]],
+      [
+        526,
+        [
+          [48, "13 MAR 2026"],
+          [103, "Tienda MSI - 2/4"],
+          [276, "$1,000.00"],
+          [338, "$500.00"],
+          [400, "$250.00"],
+          [463, "2/4"],
+        ],
+      ],
+    ]);
+
+    const page3 = makePage(3, [
+      [740, [[170, "CARGOS, ABONOS Y COMPRAS REGULARES (NO A MESES)"]]],
+      [
+        673,
+        [
+          [48, "13 MAR 2026"],
+          [110, "12 ABR 2026"],
+          [200, "Tienda MSI - 2/4 | RFC: S.I."],
+          [512, "+$250.00"],
+        ],
+      ],
+      [
+        625,
+        [
+          [48, "15 ABR 2026"],
+          [110, "16 ABR 2026"],
+          [200, "Comercio Demo | RFC: S.I."],
+          [512, "+$300.00"],
+        ],
+      ],
+      [
+        577,
+        [
+          [48, "20 ABR 2026"],
+          [110, "20 ABR 2026"],
+          [200, "¡Grácias por tu pago! | RFC: S.I."],
+          [513, "-$500.00"],
+        ],
+      ],
+      [
+        520,
+        [
+          [399, "Total de cargos"],
+          [505, "+$550.00"],
+        ],
+      ],
+      [
+        495,
+        [
+          [397, "Total de abonos"],
+          [512, "-$500.00"],
+        ],
+      ],
+    ]);
+
+    const pdf = makePdf("nu-universal-sample.pdf", [page1, page2, page3]);
+    const parsed = parseStatement(pdf, PARSERS);
+
+    expect(parsed.parser.id).toBe(nuCreditUniversalParser.id);
+    if (parsed.accountType !== "credit_card") throw new Error("unreachable");
+
+    const stmt = parsed.statement;
+    expect(stmt.format).toBe("universal");
+    expect(stmt.cardLast4).toBe("8888");
+    expect(stmt.summary.totalDebt).toEqual({ mxn: 1050, atoms: "10500000" });
+    expect(stmt.transactions).toHaveLength(3);
+    expect(stmt.transactions[0]).toMatchObject({
+      kind: "installment_charge",
+      installment: { current: 2, total: 4 },
+    });
+    expect(stmt.transactions[2]?.kind).toBe("payment");
+    expect(stmt.installmentPlans[0]).toMatchObject({
+      purchaseDate: "2026-03-13",
+      currentPayment: 2,
+      totalPayments: 4,
+      remainingPayments: 2,
     });
     expect(stmt.reconciliation.ok).toBe(true);
   });

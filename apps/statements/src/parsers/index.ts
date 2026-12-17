@@ -1,6 +1,8 @@
 import { banamexCheckingParser } from "./banamex/checking.ts";
 import { banamexCreditLegacyParser } from "./banamex/credit-legacy.ts";
 import { banamexCreditUniversalParser } from "./banamex/credit-universal.ts";
+import { nuCreditLegacyParser } from "./nu/credit-legacy.ts";
+import { nuCreditUniversalParser } from "./nu/credit-universal.ts";
 import type { StatementParser } from "./types.ts";
 
 /**
@@ -11,4 +13,6 @@ export const PARSERS: readonly StatementParser[] = [
   banamexCreditLegacyParser,
   banamexCreditUniversalParser,
   banamexCheckingParser,
+  nuCreditLegacyParser,
+  nuCreditUniversalParser,
 ];

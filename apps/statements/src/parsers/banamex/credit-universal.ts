@@ -397,7 +397,11 @@ export const banamexCreditUniversalParser: CreditCardStatementParser = {
 
   matches(pdf: ExtractedPdf): boolean {
     const page1 = pdf.pages[0]?.text ?? "";
-    return page1.includes("Tarjeta de Crédito") && page1.includes("RESUMEN DE CARGOS Y ABONOS DEL PERIODO");
+    return (
+      /banamex/i.test(pdf.fullText) &&
+      page1.includes("Tarjeta de Crédito") &&
+      page1.includes("RESUMEN DE CARGOS Y ABONOS DEL PERIODO")
+    );
   },
 
   parse(pdf: ExtractedPdf): CreditCardStatement {
