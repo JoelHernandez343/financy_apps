@@ -76,6 +76,18 @@ Works out credit card debt from a card's limit and the "available" amount shown 
 - Interactive prefill order: CLI flags override `last-session.json`, unless `--fresh` is passed. `--fresh` doesn't stop the run from saving a new session.
 - Data: `cards.json` (`id`, `name`, `limit`, `openingDate`) in `$FINANCY_DATA_DIR/card_debt/`; the session in `$FINANCY_OUTPUT_DIR/card_debt/.state/`.
 
+### statements (`apps/statements/`)
+
+Code in `src/`, tests in `tests/`.
+
+Extracts bank statement PDFs into normalized, mathematically reconciled JSON files (`$FINANCY_OUTPUT_DIR/statements/<bank>/<account>.json`) with dual `{ mxn, atoms }` amounts (`1 MXN = 10,000 atoms`). Run it with `mise run statements -- [flags]`.
+
+- `pdf.ts`: extracts positioned text items and visual lines from PDFs via `pdfjs-dist`.
+- `parsers/`: content-based parser registry (`types.ts`, `index.ts`, shared `dates.ts`). Each parser implements `matches(pdf)` and `parse(pdf)`; `detectParser` requires an exact single match. Includes Banamex (`credit-legacy`, `credit-universal`, `checking`) and Nu (`credit-legacy`, `credit-universal`, `checking`).
+- `schema.ts`, `money.ts`: Zod schemas for credit card and checking exports, plus exact `bigint` atom math.
+- `main.ts`, `format.ts`: CLI entry point (`-b/--bank`, `-a/--account`, `--dry-run`, `-h/--help`) and plain ANSI card + tree formatting (shared `renderCard` helper).
+- Data: decrypted PDFs in `$FINANCY_DATA_DIR/statements/<bank>/<account>/*.pdf`; JSON exports in `$FINANCY_OUTPUT_DIR/statements/<bank>/<account>.json`.
+
 ### payment-formulas (`apps/payment_formulas/`)
 
 `credit_payment_generator.ts`: prints the "Credit Payment" formulas (column F of the `balance` sheet in the old `balance.xlsx` workbook) to paste after its last filled row. Each payment date sums 3 consecutive rows of the `debt` sheet's `subtotal_debt` column (`N`), since cards are paid 3 + 3 per period. The first row and count are constants in the file (no arguments): update `FIRST_DEBT_ROW` when the sheet grows or `CARDS_PER_PAYMENT` if the grouping changes.

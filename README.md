@@ -20,6 +20,7 @@ mise tasks       # list every task
 | `mise run typecheck`           | Type check only (`bun check`)                                                                                                                      |
 | `mise run test` / `test:watch` | Unit tests (`bun test`), once or in watch mode                                                                                                     |
 | `mise run card-debt`           | [Credit card debt calculator](#card-debt)                                                                                                          |
+| `mise run statements`          | [Bank statements extractor](#statements) (PDFs to reconciled JSON)                                                                                 |
 | `mise run payment-formulas`    | [Credit payment formulas](#payment-formulas) for the balance workbook                                                                              |
 
 Pass a task's own arguments after `--`, for example `mise run card-debt -- --help` or `mise run test -- -t parseAmount`.
@@ -46,6 +47,21 @@ Your cards live in `cards.json` (see [`data/card_debt/cards.example.json`](data/
 ```json
 [{ "id": 0, "name": "acme basic", "limit": 15000, "openingDate": "2024-01-15" }]
 ```
+
+### Statements
+
+Extracts bank statement PDFs into normalized, mathematically reconciled JSON files (one per account), with amounts in both MXN and integer atoms (`1 MXN = 10,000 atoms`). Parsers are selected automatically from each PDF's content, supporting Banamex (credit legacy/universal and MiCuenta checking) and Nu (credit legacy/universal and Cuenta Nu checking).
+
+![The statements extractor summary card and account tree](docs/images/statements.png)
+
+```sh
+mise run statements                          # extract every bank/account under data/statements/
+mise run statements -- -b banamex            # only one bank
+mise run statements -- -b nu -a credit       # only one account
+mise run statements -- --dry-run             # parse and check reconciliation without writing JSON
+```
+
+Place decrypted PDFs under `data/statements/<bank>/<account>/*.pdf` (or your `FINANCY_DATA_DIR` override); exports are written to `out/statements/<bank>/<account>.json`. Run `mise run statements -- --help` for every flag.
 
 ### Payment formulas
 
