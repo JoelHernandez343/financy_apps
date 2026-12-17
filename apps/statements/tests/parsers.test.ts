@@ -3,6 +3,7 @@ import { banamexCheckingParser } from "../src/parsers/banamex/checking.ts";
 import { banamexCreditLegacyParser } from "../src/parsers/banamex/credit-legacy.ts";
 import { banamexCreditUniversalParser } from "../src/parsers/banamex/credit-universal.ts";
 import { PARSERS } from "../src/parsers/index.ts";
+import { nuCheckingParser } from "../src/parsers/nu/checking.ts";
 import { nuCreditLegacyParser } from "../src/parsers/nu/credit-legacy.ts";
 import { nuCreditUniversalParser } from "../src/parsers/nu/credit-universal.ts";
 import { detectParser, parseStatement, type StatementParser } from "../src/parsers/types.ts";
@@ -1017,6 +1018,179 @@ describe("Nu credit card universal parser", () => {
       currentPayment: 2,
       totalPayments: 4,
       remainingPayments: 2,
+    });
+    expect(stmt.reconciliation.ok).toBe(true);
+  });
+});
+
+describe("Nu checking (Cuenta Nu) parser", () => {
+  it("auto-detects and parses Cuenta Nu with interest, breakdown, and Cajita internal transfers", () => {
+    const page1 = makePage(1, [
+      [774, [[428, "Cuenta Nu: 00000000001"]]],
+      [729, [[406, "Periodo: del 01 al 30 nov 2026"]]],
+      [
+        481,
+        [
+          [58, "Saldo inicial"],
+          [478, "$1,000.00"],
+        ],
+      ],
+      [
+        453,
+        [
+          [58, "Depósitos"],
+          [480, "+$500.00"],
+        ],
+      ],
+      [
+        425,
+        [
+          [58, "Gastos"],
+          [479, "-$200.00"],
+        ],
+      ],
+      [
+        397,
+        [
+          [58, "Comisiones cobradas por Nu"],
+          [507, "$0.00"],
+        ],
+      ],
+      [
+        369,
+        [
+          [58, "Dinero generado este mes"],
+          [491, "$15.50"],
+        ],
+      ],
+      [
+        340,
+        [
+          [58, "Saldo al generar este estado de cuenta"],
+          [480, "$1,315.50"],
+        ],
+      ],
+      [
+        243,
+        [
+          [109, "En su Cuenta"],
+          [275, "Total Cajitas"],
+        ],
+      ],
+      [
+        229,
+        [
+          [109, "$315.50"],
+          [275, "$1,000.00"],
+        ],
+      ],
+      [
+        197,
+        [
+          [229, "Disponible 24/7"],
+          [330, "$600.00"],
+        ],
+      ],
+      [
+        188,
+        [
+          [229, "Congelado"],
+          [348, "$400.00"],
+        ],
+      ],
+      [44, [[50, "Nubank, S.A., Institución de Banca Múltiple"]]],
+    ]);
+
+    const page2 = makePage(2, [
+      [472, [[83, "Detalle de movimientos en tu cuenta"]]],
+      [
+        443,
+        [
+          [58, "FECHA"],
+          [138, "DEL 01 AL 30 NOV 2026 (30 DÍAS)"],
+          [399, "MONTO EN PESOS"],
+        ],
+      ],
+      [407, [[56, "30 NOV"]]],
+      [
+        399,
+        [
+          [136, "Transferencia Demo"],
+          [487, "+$500.00"],
+        ],
+      ],
+      [392, [[56, "2026"]]],
+      [
+        350,
+        [
+          [56, "25 NOV 2026"],
+          [136, "Depósito en Cajita: ahorro_demo"],
+          [482, "-$300.00"],
+        ],
+      ],
+      [
+        310,
+        [
+          [56, "20 NOV 2026"],
+          [136, "Pago Demo"],
+          [482, "-$200.00"],
+        ],
+      ],
+      [
+        270,
+        [
+          [56, "18 NOV 2026"],
+          [136, "Retiro de Cajita: ahorro_demo"],
+          [482, "+$200.00"],
+        ],
+      ],
+      [120, [[60, "Con estos movimientos, tu saldo promedio del periodo fue de $1,100.00"]]],
+    ]);
+
+    const page3 = makePage(3, [
+      [752, [[83, "Detalle de movimientos de tus cajitas"]]],
+      [
+        700,
+        [
+          [56, "25 NOV 2026"],
+          [136, "Depósito en Cajita: ahorro_demo"],
+          [482, "+$300.00"],
+        ],
+      ],
+    ]);
+
+    const pdf = makePdf("nu-checking-sample.pdf", [page1, page2, page3]);
+    const parsed = parseStatement(pdf, PARSERS);
+
+    expect(parsed.parser.id).toBe(nuCheckingParser.id);
+    if (parsed.accountType !== "checking") throw new Error("unreachable");
+
+    const stmt = parsed.statement;
+    expect(stmt.periodStart).toBe("2026-11-01");
+    expect(stmt.periodEnd).toBe("2026-11-30");
+    expect(stmt.summary.interestEarned).toEqual({ mxn: 15.5, atoms: "155000" });
+    expect(stmt.summary.breakdown).toEqual({
+      checking: { mxn: 315.5, atoms: "3155000" },
+      savingsTotal: { mxn: 1000, atoms: "10000000" },
+      savingsAvailable: { mxn: 600, atoms: "6000000" },
+      savingsFrozen: { mxn: 400, atoms: "4000000" },
+    });
+    expect(stmt.transactions).toHaveLength(4);
+    expect(stmt.transactions[0]).toMatchObject({
+      date: "2026-11-30",
+      kind: "deposit",
+      amount: { mxn: 500, atoms: "5000000" },
+    });
+    expect(stmt.transactions[1]).toMatchObject({
+      kind: "internal_transfer",
+      bucket: "ahorro_demo",
+      amount: { mxn: -300, atoms: "-3000000" },
+    });
+    expect(stmt.transactions[2]).toMatchObject({ kind: "withdrawal", amount: { mxn: -200, atoms: "-2000000" } });
+    expect(stmt.transactions[3]).toMatchObject({
+      kind: "internal_transfer",
+      bucket: "ahorro_demo",
+      amount: { mxn: 200, atoms: "2000000" },
     });
     expect(stmt.reconciliation.ok).toBe(true);
   });

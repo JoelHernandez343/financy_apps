@@ -104,7 +104,7 @@ export const CreditCardStatementSchema = z.object({
 
 export type CreditCardStatement = z.infer<typeof CreditCardStatementSchema>;
 
-export const CheckingTransactionKindSchema = z.enum(["deposit", "withdrawal", "info"]);
+export const CheckingTransactionKindSchema = z.enum(["deposit", "withdrawal", "internal_transfer", "info"]);
 
 export type CheckingTransactionKind = z.infer<typeof CheckingTransactionKindSchema>;
 
@@ -114,17 +114,30 @@ export const CheckingTransactionSchema = z.object({
   kind: CheckingTransactionKindSchema,
   amount: MoneySchema,
   runningBalance: MoneySchema.nullable(),
+  bucket: z.string().optional(),
 });
 
 export type CheckingTransaction = z.infer<typeof CheckingTransactionSchema>;
+
+export const CheckingBreakdownSchema = z.object({
+  checking: MoneySchema,
+  savingsTotal: MoneySchema,
+  savingsAvailable: MoneySchema.optional(),
+  savingsFrozen: MoneySchema.optional(),
+});
+
+export type CheckingBreakdown = z.infer<typeof CheckingBreakdownSchema>;
 
 export const CheckingSummarySchema = z.object({
   openingBalance: MoneySchema,
   totalDeposits: MoneySchema,
   totalWithdrawals: MoneySchema,
+  interestEarned: MoneySchema.optional(),
+  fees: MoneySchema.optional(),
   closingBalance: MoneySchema,
   depositCount: z.number().int().nonnegative(),
   withdrawalCount: z.number().int().nonnegative(),
+  breakdown: CheckingBreakdownSchema.optional(),
 });
 
 export type CheckingSummary = z.infer<typeof CheckingSummarySchema>;
