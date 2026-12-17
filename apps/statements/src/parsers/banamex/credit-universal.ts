@@ -11,7 +11,7 @@ import type {
   SpeiDetails,
 } from "../../schema.ts";
 import type { CreditCardStatementParser } from "../types.ts";
-import { parseSpanishDate } from "./dates.ts";
+import { parseSpanishDate } from "../dates.ts";
 
 const AMOUNT_TOKEN = /^[+-]?\s*\$?\s*\d{1,3}(?:,\d{3})*\.\d{2}$/;
 const SHORT_DATE_TOKEN = /^\d{1,2}-[a-z]{3}-\d{4}$/i;

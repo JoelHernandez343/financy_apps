@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { absMoney, atomsToMoney, negateMoney, parseMxn, parseMxnToAtoms, sumAtoms } from "../src/money.ts";
-import { parseSpanishDate, resolveMonthDayInPeriod, resolvePastMonthDay } from "../src/parsers/banamex/dates.ts";
+import { parseSpanishDate, resolveMonthDayInPeriod, resolvePastMonthDay } from "../src/parsers/dates.ts";
 
 describe("money helpers", () => {
   it("parses formatted MXN amounts into exact atoms (1 MXN = 10,000 atoms)", () => {

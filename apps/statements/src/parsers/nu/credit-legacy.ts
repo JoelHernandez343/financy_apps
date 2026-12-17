@@ -8,7 +8,7 @@ import type {
   CreditCardTransactionKind,
   Money,
 } from "../../schema.ts";
-import { parseSpanishDate, resolveMonthDayInPeriod, resolvePastMonthDay } from "../banamex/dates.ts";
+import { parseSpanishDate, resolveMonthDayInPeriod, resolvePastMonthDay } from "../dates.ts";
 import type { CreditCardStatementParser } from "../types.ts";
 
 const AMOUNT_TOKEN = /^[+-]?\s*\$\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?$/;

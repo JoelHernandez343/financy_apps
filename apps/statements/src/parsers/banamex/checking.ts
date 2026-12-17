@@ -8,7 +8,7 @@ import type {
   Money,
 } from "../../schema.ts";
 import type { CheckingStatementParser } from "../types.ts";
-import { parseSpanishDate, resolveMonthDayInPeriod } from "./dates.ts";
+import { parseSpanishDate, resolveMonthDayInPeriod } from "../dates.ts";
 
 const AMOUNT_TOKEN = /^\$?\s*\d{1,3}(?:,\d{3})*\.\d{2}$/;
 const DAY_MONTH_TOKEN = /^(\d{1,2})\s+([A-Z]{3})$/i;

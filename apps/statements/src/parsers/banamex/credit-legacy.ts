@@ -10,7 +10,7 @@ import type {
   Money,
 } from "../../schema.ts";
 import type { CreditCardStatementParser } from "../types.ts";
-import { parseSpanishDate, resolveMonthDayInPeriod, resolvePastMonthDay } from "./dates.ts";
+import { parseSpanishDate, resolveMonthDayInPeriod, resolvePastMonthDay } from "../dates.ts";
 
 const AMOUNT_TOKEN = /^-?\$?\s*\d{1,3}(?:,\d{3})*\.\d{2}-?$/;
 

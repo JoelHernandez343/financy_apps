@@ -9,7 +9,7 @@ import type {
   InstallmentPlan,
   Money,
 } from "../../schema.ts";
-import { parseSpanishDate } from "../banamex/dates.ts";
+import { parseSpanishDate } from "../dates.ts";
 import type { CreditCardStatementParser } from "../types.ts";
 
 const AMOUNT_TOKEN = /^[+-]?\s*\$\s*\d{1,3}(?:,\d{3})*\.\d{2}$/;
