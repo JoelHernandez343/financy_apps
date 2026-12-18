@@ -225,16 +225,17 @@ function buildReconciliation(
     moneyToAtoms(summary.openingBalance) + moneyToAtoms(summary.totalDeposits) - moneyToAtoms(summary.totalWithdrawals);
   const balanceDiffAtoms = computedClosing - moneyToAtoms(summary.closingBalance);
 
-  const warnings: string[] = [];
-  if (depositsDiffAtoms !== 0n) {
-    warnings.push(`Transactions deposits sum differs from summary by ${atomsToMoney(depositsDiffAtoms).mxn} MXN`);
-  }
-  if (withdrawalsDiffAtoms !== 0n) {
-    warnings.push(`Transactions withdrawals sum differs from summary by ${atomsToMoney(withdrawalsDiffAtoms).mxn} MXN`);
-  }
-  if (balanceDiffAtoms !== 0n) {
-    warnings.push(`Summary balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`);
-  }
+  const warnings = [
+    ...(depositsDiffAtoms !== 0n
+      ? [`Transactions deposits sum differs from summary by ${atomsToMoney(depositsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(withdrawalsDiffAtoms !== 0n
+      ? [`Transactions withdrawals sum differs from summary by ${atomsToMoney(withdrawalsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(balanceDiffAtoms !== 0n
+      ? [`Summary balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`]
+      : []),
+  ];
 
   return {
     ok: depositsDiffAtoms === 0n && withdrawalsDiffAtoms === 0n && balanceDiffAtoms === 0n,

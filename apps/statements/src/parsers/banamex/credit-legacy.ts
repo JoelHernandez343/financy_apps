@@ -27,16 +27,18 @@ function findSummaryAmount(
   valueMinX: number,
   valueMaxX: number,
 ): Money {
-  for (const line of lines) {
+  const matchedLine = lines.find((line) => {
     const labelText = line.items
       .filter((item) => item.x >= labelMinX && item.x <= labelMaxX)
       .map((item) => item.text.trim())
       .join(" ");
-    if (!labelRegex.test(labelText)) continue;
-    const amount = findAmountOnLine(line.items, valueMinX, valueMaxX);
-    if (amount) return amount;
+    return labelRegex.test(labelText) && findAmountOnLine(line.items, valueMinX, valueMaxX) !== undefined;
+  });
+  const amount = matchedLine ? findAmountOnLine(matchedLine.items, valueMinX, valueMaxX) : undefined;
+  if (!amount) {
+    throw new Error(`Could not find summary field matching ${labelRegex}`);
   }
-  throw new Error(`Could not find summary field matching ${labelRegex}`);
+  return amount;
 }
 
 function classifyTransaction(description: string, amount: Money, hasInstallment: boolean): CreditCardTransactionKind {
@@ -279,18 +281,17 @@ function buildReconciliation(
     moneyToAtoms(summary.paymentsAndCredits);
   const balanceDiffAtoms = computedClosing - moneyToAtoms(summary.paymentToAvoidInterest);
 
-  const warnings: string[] = [];
-  if (chargesDiffAtoms !== 0n) {
-    warnings.push(
-      `Transactions positive sum differs from summary charges by ${atomsToMoney(chargesDiffAtoms).mxn} MXN`,
-    );
-  }
-  if (creditsDiffAtoms !== 0n) {
-    warnings.push(`Transactions credits sum differs from summary credits by ${atomsToMoney(creditsDiffAtoms).mxn} MXN`);
-  }
-  if (balanceDiffAtoms !== 0n) {
-    warnings.push(`Summary balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`);
-  }
+  const warnings = [
+    ...(chargesDiffAtoms !== 0n
+      ? [`Transactions positive sum differs from summary charges by ${atomsToMoney(chargesDiffAtoms).mxn} MXN`]
+      : []),
+    ...(creditsDiffAtoms !== 0n
+      ? [`Transactions credits sum differs from summary credits by ${atomsToMoney(creditsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(balanceDiffAtoms !== 0n
+      ? [`Summary balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`]
+      : []),
+  ];
 
   return {
     ok: chargesDiffAtoms === 0n && creditsDiffAtoms === 0n && balanceDiffAtoms === 0n,

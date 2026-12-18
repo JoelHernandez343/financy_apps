@@ -136,68 +136,59 @@ function renderSummaryCard(items: readonly AccountReportItem[], dryRun: boolean,
   return renderCard(title, [labelRow, valueRow], c);
 }
 
+function renderAccountLines(
+  item: AccountReportItem,
+  maxAccountLen: number,
+  isLastAccount: boolean,
+  cwd: string,
+  c: Palette,
+): string[] {
+  const branch = c.gray(isLastAccount ? "└──" : "├──");
+  const indent = c.gray(isLastAccount ? "    " : "│   ");
+
+  const allOk =
+    item.parseErrors.length === 0 && item.reconciliationFailures.length === 0 && item.parsedCount === item.totalPdfs;
+  const statusBadge = allOk
+    ? c.green(`✓ ${item.reconciledCount}/${item.totalPdfs} reconciled`)
+    : c.yellow(`! ${item.reconciledCount}/${item.totalPdfs} reconciled`);
+
+  const rangeText = item.periodRange
+    ? `  ${c.dim(`(${item.periodRange.first.slice(0, 7)} → ${item.periodRange.last.slice(0, 7)})`)}`
+    : "";
+
+  const headerLine = `${branch} ${c.bold(item.account.padEnd(maxAccountLen))}  ${statusBadge}${rangeText}`;
+
+  const parsersText = Object.entries(item.parserCounts)
+    .map(([id, count]) => `${id} (${count})`)
+    .join(", ");
+
+  const details = [
+    ...(parsersText ? [`${c.dim("parsers:")} ${parsersText}`] : []),
+    ...(item.outputPath ? [`${c.dim("output:")}  ${formatDisplayPath(item.outputPath, cwd)}`] : []),
+    ...item.parseErrors.map((err) => `${c.red(`✗ ${err.file}:`)} ${err.error}`),
+    ...item.reconciliationFailures.map((fail) => `${c.yellow(`! ${fail.file}:`)} ${fail.warnings.join("; ")}`),
+  ];
+
+  const detailLines = details.map((detail, index) => {
+    const subBranch = c.gray(index === details.length - 1 ? "└──" : "├──");
+    return `${indent}${subBranch} ${detail}`;
+  });
+
+  return [headerLine, ...detailLines];
+}
+
 function renderTree(items: readonly AccountReportItem[], cwd: string, c: Palette): string[] {
-  const lines: string[] = [];
   const byBank = Object.groupBy(items, (item) => item.bank);
   const banks = Object.keys(byBank).toSorted();
 
-  for (const bank of banks) {
+  return banks.flatMap((bank) => {
     const accounts = byBank[bank] ?? [];
-    lines.push(c.bold(c.cyan(bank)));
-
     const maxAccountLen = Math.max(...accounts.map((a) => a.account.length));
-
-    accounts.forEach((item, accountIndex) => {
-      const isLastAccount = accountIndex === accounts.length - 1;
-      const branch = c.gray(isLastAccount ? "└──" : "├──");
-      const indent = c.gray(isLastAccount ? "    " : "│   ");
-
-      const allOk =
-        item.parseErrors.length === 0 &&
-        item.reconciliationFailures.length === 0 &&
-        item.parsedCount === item.totalPdfs;
-      const statusBadge = allOk
-        ? c.green(`✓ ${item.reconciledCount}/${item.totalPdfs} reconciled`)
-        : c.yellow(`! ${item.reconciledCount}/${item.totalPdfs} reconciled`);
-
-      const rangeText = item.periodRange
-        ? `  ${c.dim(`(${item.periodRange.first.slice(0, 7)} → ${item.periodRange.last.slice(0, 7)})`)}`
-        : "";
-
-      const paddedAccount = item.account.padEnd(maxAccountLen);
-      lines.push(`${branch} ${c.bold(paddedAccount)}  ${statusBadge}${rangeText}`);
-
-      const details: string[] = [];
-
-      const parsersText = Object.entries(item.parserCounts)
-        .map(([id, count]) => `${id} (${count})`)
-        .join(", ");
-      if (parsersText) {
-        details.push(`${c.dim("parsers:")} ${parsersText}`);
-      }
-
-      if (item.outputPath) {
-        details.push(`${c.dim("output:")}  ${formatDisplayPath(item.outputPath, cwd)}`);
-      }
-
-      for (const err of item.parseErrors) {
-        details.push(`${c.red(`✗ ${err.file}:`)} ${err.error}`);
-      }
-
-      for (const fail of item.reconciliationFailures) {
-        details.push(`${c.yellow(`! ${fail.file}:`)} ${fail.warnings.join("; ")}`);
-      }
-
-      details.forEach((detail, detailIndex) => {
-        const subBranch = c.gray(detailIndex === details.length - 1 ? "└──" : "├──");
-        lines.push(`${indent}${subBranch} ${detail}`);
-      });
-    });
-
-    lines.push("");
-  }
-
-  return lines;
+    const accountLines = accounts.flatMap((item, index) =>
+      renderAccountLines(item, maxAccountLen, index === accounts.length - 1, cwd, c),
+    );
+    return [c.bold(c.cyan(bank)), ...accountLines, ""];
+  });
 }
 
 /** Render a card_debt-style summary box followed by a bank/account tree. */

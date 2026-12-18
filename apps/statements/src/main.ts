@@ -58,32 +58,33 @@ async function discoverAccounts(
   }
 
   const banks = bankFilter ? [bankFilter] : await listSubdirs(baseDir);
-  const targets: AccountTarget[] = [];
-
-  for (const bank of banks) {
-    const bankDir = path.join(baseDir, bank);
-    if (!existsSync(bankDir)) {
-      throw new Error(`Bank directory not found: ${bankDir}`);
-    }
-    const accounts = accountFilter ? [accountFilter] : await listSubdirs(bankDir);
-    for (const account of accounts) {
-      const accountDir = path.join(bankDir, account);
-      if (!existsSync(accountDir)) {
-        throw new Error(`Account directory not found: ${accountDir}`);
+  const perBank = await Promise.all(
+    banks.map(async (bank): Promise<AccountTarget[]> => {
+      const bankDir = path.join(baseDir, bank);
+      if (!existsSync(bankDir)) {
+        throw new Error(`Bank directory not found: ${bankDir}`);
       }
-      const entries = await readdir(accountDir, { withFileTypes: true });
-      const pdfFiles = entries
-        .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".pdf"))
-        .map((entry) => path.join(accountDir, entry.name))
-        .toSorted();
+      const accounts = accountFilter ? [accountFilter] : await listSubdirs(bankDir);
+      const perAccount = await Promise.all(
+        accounts.map(async (account): Promise<AccountTarget | undefined> => {
+          const accountDir = path.join(bankDir, account);
+          if (!existsSync(accountDir)) {
+            throw new Error(`Account directory not found: ${accountDir}`);
+          }
+          const entries = await readdir(accountDir, { withFileTypes: true });
+          const pdfFiles = entries
+            .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".pdf"))
+            .map((entry) => path.join(accountDir, entry.name))
+            .toSorted();
 
-      if (pdfFiles.length > 0) {
-        targets.push({ bank, account, dir: accountDir, pdfFiles });
-      }
-    }
-  }
+          return pdfFiles.length > 0 ? { bank, account, dir: accountDir, pdfFiles } : undefined;
+        }),
+      );
+      return perAccount.filter((item): item is AccountTarget => item !== undefined);
+    }),
+  );
 
-  return targets;
+  return perBank.flat();
 }
 
 interface AccountRunResult {
@@ -194,36 +195,34 @@ async function main(): Promise<void> {
       return;
     }
 
-    const reportItems: AccountReportItem[] = [];
-    let totalErrors = 0;
-    let totalReconciliationFailures = 0;
+    const reportItems: AccountReportItem[] = await Promise.all(
+      targets.map(async (target): Promise<AccountReportItem> => {
+        const result = await processAccount(target, outputBase, dryRun);
+        const statements = result.exportData?.statements ?? [];
+        const first = statements[0]?.periodEnd;
+        const last = statements.at(-1)?.periodEnd;
 
-    for (const target of targets) {
-      const result = await processAccount(target, outputBase, dryRun);
-      const statements = result.exportData?.statements ?? [];
-      const first = statements[0]?.periodEnd;
-      const last = statements.at(-1)?.periodEnd;
-
-      totalErrors += result.parseErrors.length;
-      totalReconciliationFailures += result.reconciliationFailures.length;
-
-      reportItems.push({
-        bank: target.bank,
-        account: target.account,
-        totalPdfs: target.pdfFiles.length,
-        parsedCount: statements.length,
-        reconciledCount: statements.length - result.reconciliationFailures.length,
-        ...(first && last ? { periodRange: { first, last } } : {}),
-        parserCounts: result.parserCounts,
-        ...(result.exportData && !dryRun ? { outputPath: result.outputPath } : {}),
-        parseErrors: result.parseErrors,
-        reconciliationFailures: result.reconciliationFailures,
-      });
-    }
+        return {
+          bank: target.bank,
+          account: target.account,
+          totalPdfs: target.pdfFiles.length,
+          parsedCount: statements.length,
+          reconciledCount: statements.length - result.reconciliationFailures.length,
+          ...(first && last ? { periodRange: { first, last } } : {}),
+          parserCounts: result.parserCounts,
+          ...(result.exportData && !dryRun ? { outputPath: result.outputPath } : {}),
+          parseErrors: result.parseErrors,
+          reconciliationFailures: result.reconciliationFailures,
+        };
+      }),
+    );
 
     console.log(renderReport(reportItems, { dryRun }));
 
-    if (totalErrors > 0 || totalReconciliationFailures > 0) {
+    const hasFailures = reportItems.some(
+      (item) => item.parseErrors.length > 0 || item.reconciliationFailures.length > 0,
+    );
+    if (hasFailures) {
       process.exit(1);
     }
   } catch (err) {

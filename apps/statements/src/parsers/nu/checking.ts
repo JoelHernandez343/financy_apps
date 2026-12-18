@@ -301,16 +301,15 @@ function buildReconciliation(
   const txBalanceOk = absBalanceDiff <= 100n;
   const txTotalsMatchSummary = depositsDiffAtoms === 0n && withdrawalsDiffAtoms === 0n;
 
-  const warnings: string[] = [];
-  if (depositsDiffAtoms !== 0n) {
-    warnings.push(`Transactions deposits sum differs from summary by ${atomsToMoney(depositsDiffAtoms).mxn} MXN`);
-  }
-  if (withdrawalsDiffAtoms !== 0n) {
-    warnings.push(`Transactions withdrawals sum differs from summary by ${atomsToMoney(withdrawalsDiffAtoms).mxn} MXN`);
-  }
-  if (balanceDiffAtoms !== 0n) {
-    warnings.push(`Balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`);
-  }
+  const warnings = [
+    ...(depositsDiffAtoms !== 0n
+      ? [`Transactions deposits sum differs from summary by ${atomsToMoney(depositsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(withdrawalsDiffAtoms !== 0n
+      ? [`Transactions withdrawals sum differs from summary by ${atomsToMoney(withdrawalsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(balanceDiffAtoms !== 0n ? [`Balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`] : []),
+  ];
 
   // Extraction is considered reconciled when either:
   // 1. Every deposit & withdrawal matches Nu's page-1 totals, OR

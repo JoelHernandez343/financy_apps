@@ -205,18 +205,17 @@ function buildReconciliation(
     moneyToAtoms(summary.previousBalance) + expectedChargesAtoms - moneyToAtoms(summary.paymentsAndCredits);
   const balanceDiffAtoms = computedClosing - moneyToAtoms(summary.paymentToAvoidInterest);
 
-  const warnings: string[] = [];
-  if (chargesDiffAtoms !== 0n) {
-    warnings.push(
-      `Transactions positive sum differs from summary charges by ${atomsToMoney(chargesDiffAtoms).mxn} MXN`,
-    );
-  }
-  if (creditsDiffAtoms !== 0n) {
-    warnings.push(`Transactions credits sum differs from summary credits by ${atomsToMoney(creditsDiffAtoms).mxn} MXN`);
-  }
-  if (balanceDiffAtoms !== 0n) {
-    warnings.push(`Summary balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`);
-  }
+  const warnings = [
+    ...(chargesDiffAtoms !== 0n
+      ? [`Transactions positive sum differs from summary charges by ${atomsToMoney(chargesDiffAtoms).mxn} MXN`]
+      : []),
+    ...(creditsDiffAtoms !== 0n
+      ? [`Transactions credits sum differs from summary credits by ${atomsToMoney(creditsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(balanceDiffAtoms !== 0n
+      ? [`Summary balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`]
+      : []),
+  ];
 
   return {
     ok: chargesDiffAtoms === 0n && creditsDiffAtoms === 0n && balanceDiffAtoms === 0n,

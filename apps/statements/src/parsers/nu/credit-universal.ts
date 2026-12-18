@@ -230,14 +230,9 @@ function parseTransactions(pdf: ExtractedPdf): CreditCardTransaction[] {
 }
 
 function parseReportedTotalCharges(pdf: ExtractedPdf): Money | undefined {
-  for (const page of pdf.pages) {
-    for (const line of page.lines) {
-      if (!/^Total de cargos\b/i.test(line.text)) continue;
-      const amountItem = line.items.find((item) => item.x >= 470 && AMOUNT_TOKEN.test(item.text.trim()));
-      if (amountItem) return parseMxn(amountItem.text);
-    }
-  }
-  return undefined;
+  const line = pdf.pages.flatMap((page) => page.lines).find((entry) => /^Total de cargos\b/i.test(entry.text));
+  const amountItem = line?.items.find((item) => item.x >= 470 && AMOUNT_TOKEN.test(item.text.trim()));
+  return amountItem ? parseMxn(amountItem.text) : undefined;
 }
 
 function buildReconciliation(
@@ -265,22 +260,20 @@ function buildReconciliation(
   const computedClosing = moneyToAtoms(summary.previousBalance) + txChargesAtoms - txCreditsAtoms;
   const balanceDiffAtoms = computedClosing - moneyToAtoms(summary.paymentToAvoidInterest);
 
-  const warnings: string[] = [];
-  if (chargesDiffAtoms !== 0n) {
-    warnings.push(`Transactions positive sum differs from total charges by ${atomsToMoney(chargesDiffAtoms).mxn} MXN`);
-  }
-  if (creditsDiffAtoms !== 0n) {
-    warnings.push(`Transactions credits sum differs from summary credits by ${atomsToMoney(creditsDiffAtoms).mxn} MXN`);
-  }
-  if (balanceDiffAtoms !== 0n) {
-    warnings.push(`Balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`);
-  }
-  if (chargesDiffAtoms === 0n && balanceDiffAtoms === 0n && txChargesAtoms !== summaryChargesAtoms) {
-    const netDiff = atomsToMoney(txChargesAtoms - summaryChargesAtoms).mxn;
-    warnings.push(
-      `Nu page-1 summary netted ${netDiff} MXN (likely a refund) out of regularCharges; transactions match Total de cargos and paymentToAvoidInterest`,
-    );
-  }
+  const warnings = [
+    ...(chargesDiffAtoms !== 0n
+      ? [`Transactions positive sum differs from total charges by ${atomsToMoney(chargesDiffAtoms).mxn} MXN`]
+      : []),
+    ...(creditsDiffAtoms !== 0n
+      ? [`Transactions credits sum differs from summary credits by ${atomsToMoney(creditsDiffAtoms).mxn} MXN`]
+      : []),
+    ...(balanceDiffAtoms !== 0n ? [`Balance equation differs by ${atomsToMoney(balanceDiffAtoms).mxn} MXN`] : []),
+    ...(chargesDiffAtoms === 0n && balanceDiffAtoms === 0n && txChargesAtoms !== summaryChargesAtoms
+      ? [
+          `Nu page-1 summary netted ${atomsToMoney(txChargesAtoms - summaryChargesAtoms).mxn} MXN (likely a refund) out of regularCharges; transactions match Total de cargos and paymentToAvoidInterest`,
+        ]
+      : []),
+  ];
 
   return {
     ok: chargesDiffAtoms === 0n && creditsDiffAtoms === 0n && balanceDiffAtoms === 0n,

@@ -114,20 +114,19 @@ export async function extractPdf(filePath: string): Promise<ExtractedPdf> {
               .then((opList) => extractImageMaskTextItems(opList.fnArray, opList.argsArray, (id) => page.objs.get(id)))
           : [];
 
-        const items: PdfTextItem[] = [];
-        for (const raw of content.items) {
-          if (!isTextItem(raw)) continue;
-          const x = raw.transform[4] ?? 0;
-          const y = raw.transform[5] ?? 0;
-          items.push({
-            text: decodeImageMasks ? normalizeBancanetText(raw.str) : raw.str,
-            x,
-            y,
-            width: raw.width,
-            height: raw.height,
-          });
-        }
-        items.push(...maskItems);
+        const textItems: PdfTextItem[] = content.items.flatMap((raw) => {
+          if (!isTextItem(raw)) return [];
+          return [
+            {
+              text: decodeImageMasks ? normalizeBancanetText(raw.str) : raw.str,
+              x: raw.transform[4] ?? 0,
+              y: raw.transform[5] ?? 0,
+              width: raw.width,
+              height: raw.height,
+            },
+          ];
+        });
+        const items = [...textItems, ...maskItems];
 
         const lines = groupItemsIntoLines(items);
         const text = lines.map((line) => line.text).join("\n");
