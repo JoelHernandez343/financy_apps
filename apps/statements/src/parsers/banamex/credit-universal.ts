@@ -63,7 +63,7 @@ function classifyUniversalTransaction(
   const atoms = moneyToAtoms(amount);
   const upper = description.toUpperCase();
   if (atoms < 0n) {
-    if (upper.includes("PAGO") || upper.includes("SU PAGO")) return "payment";
+    if (/^(?:PAGO\b|SU PAGO\b|SU ABONO\b)/i.test(upper)) return "payment";
     return "refund";
   }
   if (hasInstallment) return "installment_charge";
