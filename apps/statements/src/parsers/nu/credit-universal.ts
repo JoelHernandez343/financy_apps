@@ -61,7 +61,8 @@ function classifyNuUniversalTransaction(
   const atoms = moneyToAtoms(amount);
   const upper = description.toUpperCase();
   if (atoms < 0n) {
-    if (upper.includes("PAGO") || upper.includes("ABONO")) return "payment";
+    // "Abono de \"Merchant\"" is a merchant refund, not a card payment.
+    if (upper.includes("PAGO") && !upper.startsWith("ABONO DE ")) return "payment";
     return "refund";
   }
   if (hasInstallment) return "installment_charge";
