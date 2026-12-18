@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { getDocument, VerbosityLevel } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { extractImageMaskTextItems, normalizeBancanetText } from "./bancanet-glyphs.ts";
 
 export interface PdfTextItem {
   text: string;
@@ -73,6 +74,16 @@ export function groupItemsIntoLines(items: readonly PdfTextItem[], yTolerance: n
     });
 }
 
+const BANCANET_BROKEN_ACCENTS = /[•©¥ì£]/;
+
+function needsBancanetGlyphDecoding(rawStrings: readonly string[]): boolean {
+  const joined = rawStrings.join(" ");
+  return (
+    BANCANET_BROKEN_ACCENTS.test(joined) ||
+    (joined.includes("Estado de Cuenta Mensual") && !joined.includes("Tarjeta de Crédito"))
+  );
+}
+
 /** Extract all pages, positioned text items, and grouped lines from a PDF file. */
 export async function extractPdf(filePath: string): Promise<ExtractedPdf> {
   const bytes = await readFile(filePath);
@@ -84,12 +95,24 @@ export async function extractPdf(filePath: string): Promise<ExtractedPdf> {
 
   const doc = await loadingTask.promise;
   try {
+    // Check page 1 first to avoid calling getOperatorList() on standard native-text PDFs
+    const firstPage = await doc.getPage(1);
+    const firstContent = await firstPage.getTextContent();
+    const firstStrings = firstContent.items.flatMap((item) => (isTextItem(item) ? [item.str] : []));
+    const decodeImageMasks = needsBancanetGlyphDecoding(firstStrings);
+
     const pageNumbers = Array.from({ length: doc.numPages }, (_, index) => index + 1);
     const pages = await Promise.all(
       pageNumbers.map(async (pageNumber): Promise<PdfPage> => {
-        const page = await doc.getPage(pageNumber);
+        const page = pageNumber === 1 ? firstPage : await doc.getPage(pageNumber);
         const viewport = page.getViewport({ scale: 1 });
-        const content = await page.getTextContent();
+        const content = pageNumber === 1 ? firstContent : await page.getTextContent();
+
+        const maskItems = decodeImageMasks
+          ? await page
+              .getOperatorList()
+              .then((opList) => extractImageMaskTextItems(opList.fnArray, opList.argsArray, (id) => page.objs.get(id)))
+          : [];
 
         const items: PdfTextItem[] = [];
         for (const raw of content.items) {
@@ -97,13 +120,14 @@ export async function extractPdf(filePath: string): Promise<ExtractedPdf> {
           const x = raw.transform[4] ?? 0;
           const y = raw.transform[5] ?? 0;
           items.push({
-            text: raw.str,
+            text: decodeImageMasks ? normalizeBancanetText(raw.str) : raw.str,
             x,
             y,
             width: raw.width,
             height: raw.height,
           });
         }
+        items.push(...maskItems);
 
         const lines = groupItemsIntoLines(items);
         const text = lines.map((line) => line.text).join("\n");

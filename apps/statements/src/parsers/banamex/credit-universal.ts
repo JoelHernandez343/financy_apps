@@ -84,7 +84,9 @@ function parseHeaderMetadata(page1Text: string): {
     throw new Error("Could not parse universal statement period");
   }
 
-  const dueMatch = /Fecha límite de pago:\s*(?:[a-záéíóú]+,\s*)?(\d{1,2}-[a-z]{3}-\d{4})/i.exec(page1Text);
+  const dueMatch = /Fecha [lI][íi]mite de pago:\s*(?:\d+\s+)?(?:[a-záéíóú]+,\s*)?(\d{1,2}-[a-z]{3}-\d{4})/i.exec(
+    page1Text,
+  );
   if (!dueMatch?.[1]) {
     throw new Error("Could not parse universal statement due date");
   }
@@ -104,7 +106,7 @@ function parseHeaderMetadata(page1Text: string): {
     cardLast4,
     periodStart: parseSpanishDate(periodMatch[1]),
     periodEnd: parseSpanishDate(periodMatch[2]),
-    dueDate: parseSpanishDate(dueMatch[1]),
+    dueDate: parseSpanishDate(dueMatch[1].replace(/juI/g, "jul")),
   };
 }
 
@@ -399,8 +401,8 @@ export const banamexCreditUniversalParser: CreditCardStatementParser = {
     const page1 = pdf.pages[0]?.text ?? "";
     return (
       /banamex/i.test(pdf.fullText) &&
-      page1.includes("Tarjeta de Crédito") &&
-      page1.includes("RESUMEN DE CARGOS Y ABONOS DEL PERIODO")
+      /Tarjeta de Crédito/i.test(page1) &&
+      /RESUMEN DE CARGOS Y\s*ABONOS DEL PERIODO/i.test(page1)
     );
   },
 
@@ -413,13 +415,13 @@ export const banamexCreditUniversalParser: CreditCardStatementParser = {
     const { productName, cardLast4, periodStart, periodEnd, dueDate } = parseHeaderMetadata(page1.text);
 
     // RESUMEN DE CARGOS Y ABONOS DEL PERIODO (left column: label x < 185, value 190 <= x <= 295)
-    const previousBalance = findNearLabelAmount(page1, /Adeudo del periodo anterior/i, 20, 185, 190, 295);
+    const previousBalance = findNearLabelAmount(page1, /Adeudo de[lI] periodo anterior/i, 20, 185, 190, 295);
     const regularCharges = findNearLabelAmount(page1, /Cargos regulares/i, 20, 185, 190, 295);
     const installmentCharges = findNearLabelAmount(page1, /Cargos compras a meses/i, 20, 185, 190, 295);
     const interest = findNearLabelAmount(page1, /Monto de Intereses/i, 20, 185, 190, 295);
     const fees = findNearLabelAmount(page1, /Monto de comisiones/i, 20, 185, 190, 295);
     const tax = findNearLabelAmount(page1, /IVA de Intereses/i, 20, 185, 190, 295);
-    const paymentsAndCredits = absMoney(findNearLabelAmount(page1, /Pagos y abonos/i, 20, 185, 190, 295));
+    const paymentsAndCredits = absMoney(findNearLabelAmount(page1, /Pagos y\s*abonos/i, 20, 185, 190, 295));
 
     // Top-right payment block (label x >= 300, value x >= 490)
     const paymentToAvoidInterest = findNearLabelAmount(page1, /Pago para no generar intereses:/i, 300, 490, 490, 585);
@@ -427,8 +429,8 @@ export const banamexCreditUniversalParser: CreditCardStatementParser = {
 
     // Bottom-right NIVEL DE USO DE TU TARJETA (label 295..455, value 450..585)
     const deferredBalance = findNearLabelAmount(page1, /Saldo cargos a meses:/i, 295, 455, 450, 585);
-    const totalDebt = findNearLabelAmount(page1, /Saldo deudor total:/i, 295, 455, 450, 585);
-    const creditLimit = findNearLabelAmount(page1, /Límite de crédito:/i, 295, 455, 450, 585);
+    const totalDebt = findNearLabelAmount(page1, /Sa[lI]do deudor tota[lI]\s*:/i, 295, 455, 450, 585);
+    const creditLimit = findNearLabelAmount(page1, /Límite de crédito\s*:/i, 295, 455, 450, 585);
     const availableCredit = findNearLabelAmount(page1, /^Crédito disponible:/i, 295, 455, 450, 585);
 
     const summary: CreditCardSummary = {

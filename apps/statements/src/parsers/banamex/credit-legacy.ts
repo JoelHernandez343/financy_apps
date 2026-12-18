@@ -310,9 +310,9 @@ export const banamexCreditLegacyParser: CreditCardStatementParser = {
     const page1 = pdf.pages[0]?.text ?? "";
     return (
       /banamex/i.test(pdf.fullText) &&
-      page1.includes("Tarjeta de Crédito") &&
+      /Tarjeta de Crédito/i.test(page1) &&
       page1.includes("NIVEL DE USO") &&
-      !page1.includes("RESUMEN DE CARGOS Y ABONOS DEL PERIODO")
+      !/RESUMEN DE CARGOS Y\s*ABONOS DEL PERIODO/i.test(page1)
     );
   },
 
